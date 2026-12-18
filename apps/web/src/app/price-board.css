@@ -1,0 +1,32 @@
+.pb { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; font-family: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #18261e; line-height: 1.5; }
+.pb header.top { display: flex; align-items: center; gap: 12px; margin: 4px 0 18px; }
+.pb header.top .mark { width: 40px; height: 40px; border-radius: 12px; background: #2d6a4f; display: grid; place-items: center; }
+.pb header.top b { font-size: 1.15rem; letter-spacing: -.02em; }
+.pb h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -.03em; margin: 8px 0 6px; color: #10231a; font-weight: 800; }
+.pb p.sub { margin: 0 0 18px; color: #5e6d64; }
+.pb nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.pb nav a { padding: 10px 16px; border: 1px solid #e6e3d9; background: #fff; border-radius: 999px; color: #18261e; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; font-size: .9rem; }
+.pb nav a[aria-current="true"] { background: #2d6a4f; color: #fff; border-color: #2d6a4f; }
+.pb .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.pb .card { background: #fff; border: 1px solid #e6e3d9; border-radius: 18px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(27, 42, 33, .06); display: block; color: inherit; }
+.pb .card:hover { box-shadow: 0 6px 16px rgba(27, 42, 33, .1); }
+.pb .card .crop { font-weight: 700; font-size: 1.05rem; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.pb .card .price { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; color: #1f4d39; }
+.pb .card .price small { font-size: .85rem; font-weight: 500; color: #5e6d64; }
+.pb .card .meta { color: #5e6d64; font-size: .85rem; display: flex; justify-content: space-between; gap: 8px; }
+.pb .up { color: #b3261e; font-weight: 700; } .pb .down { color: #2d6a4f; font-weight: 700; }
+.pb .old { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #fcefd0; color: #8a5300; font-size: .72rem; font-weight: 700; }
+.pb table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid #e6e3d9; }
+.pb th, .pb td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #e6e3d9; vertical-align: top; }
+.pb th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #5e6d64; background: #eff4ec; }
+.pb tr:last-child td { border-bottom: 0; }
+.pb .num { white-space: nowrap; }
+.pb a { color: #1f4d39; }
+.pb .empty { padding: 32px 0; color: #5e6d64; text-align: center; }
+.pb svg.chart { width: 100%; height: auto; background: #fff; border: 1px solid #e6e3d9; border-radius: 16px; margin-bottom: 14px; }
+.pb footer { margin: 28px 0 8px; font-size: .85rem; color: #5e6d64; }
+@media (max-width: 640px) { .pb th.hide, .pb td.hide { display: none; } }
+@media (prefers-color-scheme: dark) {
+  .pb { color: #e8efe9; } .pb h1 { color: #fff; } .pb .card, .pb table, .pb nav a, .pb svg.chart { background: #16211b; border-color: #2a3a31; }
+  .pb nav a { color: #e8efe9; } .pb .card .price { color: #8fd6ae; } .pb th { background: #1d2b23; color: #9fb0a5; } .pb td, .pb th { border-color: #2a3a31; } .pb a { color: #8fd6ae; }
+}

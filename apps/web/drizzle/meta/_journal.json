@@ -1,0 +1,104 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790713960202,
+      "tag": "0000_black_johnny_blaze",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790818392027,
+      "tag": "0001_b1_b4_foundations",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790820594294,
+      "tag": "0002_b5_listings_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790822307063,
+      "tag": "0003_b6_feed_events_promos",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790822966970,
+      "tag": "0004_b8_cart_orders_discounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790823507469,
+      "tag": "0005_b7_ratings_complaints_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790829486989,
+      "tag": "0006_b9_payments_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790832297085,
+      "tag": "0007_b9_settings_platform_withdrawals",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790875244994,
+      "tag": "0008_e1_e3_prices_usage_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790881273089,
+      "tag": "0009_delivery_fees",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790881608538,
+      "tag": "0010_photo_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796817530522,
+      "tag": "0011_delivery_fee_on_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796819967397,
+      "tag": "0012_google_sub",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796824197497,
+      "tag": "0013_monime_wallets",
+      "breakpoints": true
+    }
+  ]
+}

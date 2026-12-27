@@ -99,6 +99,20 @@
       "when": 1796824197497,
       "tag": "0013_monime_wallets",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797792000000,
+      "tag": "0014_store_locations",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798224000000,
+      "tag": "0015_agri_assistant_support",
+      "breakpoints": true
     }
   ]
 }

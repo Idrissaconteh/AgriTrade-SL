@@ -4,7 +4,7 @@ AgriTrade is a farm-produce marketplace for Sierra Leone: an Expo phone app (`ap
 
 Two repos are used together, and two agents work side by side:
 
-- **This repo** (`Al3x-Alison/agritrade`): the code.
+- **This repo** (`Idrissaconteh/AgriTrade-SL`): the code.
 - **`Al3x-Alison/agritrade-context`** (private): the project documents and the working agreement. Attach it to the same session. **Read its `AGENTS.md` and `agritrade-context/context/AGENT-WORKFLOW.md` before changing anything.** If it is not attached, ask the owner to attach it.
 
 If you do not have the context repo, this repo is enough to continue: `README.md` (setup, environment, database) and `docs/CHANGES-2026-12.md` (the latest changes, open items and how to check them).

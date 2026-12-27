@@ -22,7 +22,11 @@ export function getApiUrl(): string | null {
     return `http://${window.location.hostname}:${API_PORT}${API_PATH}`;
   }
 
-  const host = Constants.expoConfig?.hostUri?.split(":")[0];
+  // Expo CLI puts the LAN host in expoConfig.hostUri. Expo Go can instead expose
+  // it through expoGoConfig.debuggerHost, so support both forms before declaring
+  // the API unavailable. This avoids a false offline screen on a fresh QR scan.
+  const devHost = Constants.expoConfig?.hostUri ?? (Constants.expoGoConfig as { debuggerHost?: string } | null)?.debuggerHost;
+  const host = typeof devHost === "string" ? devHost.split(":")[0] : null;
   if (host) return `http://${host}:${API_PORT}${API_PATH}`;
 
   return null;

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { activeFilterCount, emptyFilters, feedQueryString, getFeed, withoutFilter, type FeedFilters } from "@/api/browse";
 import { Field } from "@/components/Field";
+import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
 import { t } from "@/lib/strings";
 import { colors, space } from "@/theme/tokens";
@@ -25,6 +26,7 @@ export function SearchScreen() {
         <View style={{ flex: 1 }}>
           <Field icon="search" label={t.feed.searchPlaceholder} value={text} onChangeText={setText} returnKeyType="search" onSubmitEditing={submit} autoCapitalize="none" placeholder="Tomato, cassava, a store name…" />
         </View>
+        <Button title="Search" icon="search" variant="secondary" compact onPress={submit} style={{ minHeight: 52 }} />
         <FiltersButton filters={filters} onOpen={() => setSheet(true)} />
       </View>
       <FiltersBar filters={filters} onOpen={() => setSheet(true)} onClear={() => setFilters((f) => ({ ...emptyFilters, q: f.q }))} />

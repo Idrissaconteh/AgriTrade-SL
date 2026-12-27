@@ -18,7 +18,7 @@ const TASKS: Array<{ key: string; text: string; detail: string; href: string; ic
   { key: 'flaggedStores', text: 'Flagged stores', detail: 'Check unusual rating activity', href: '/admin/moderation', icon: Flag },
   { key: 'pendingCropRequests', text: 'Crop requests', detail: 'Help vendors find the right crop in the catalog', href: '/admin/catalog', icon: Sprout },
   { key: 'stalePrices', text: 'Market prices to update', detail: 'Give farmers current price information', href: '/admin/prices', icon: Tag },
-  { key: 'priceFlaggedListings', text: 'Listing price flags', detail: 'Check prices outside the usual range', href: '/admin/listings', icon: Tag },
+  { key: 'priceFlaggedListings', text: 'Listing price flags', detail: 'Check prices outside the usual range', href: '/admin/stores', icon: Tag },
   { key: 'withdrawalsInProgress', text: 'Withdrawals in progress', detail: 'Follow transfers on the money page', href: '/admin/money', icon: Wallet },
 ];
 
@@ -36,7 +36,7 @@ export default function Dashboard() {
   ].filter((m) => can('orders.manage') && m.n !== undefined);
   if (!can('orders.manage')) {
     if (overview.approvedVendors !== undefined) metrics.push({ text: 'Approved vendors', n: overview.approvedVendors, note: 'Reviewed and approved', href: '/admin/vendors' });
-    if (overview.activeListings !== undefined) metrics.push({ text: 'Active listings', n: overview.activeListings, note: 'Listings marked active', href: '/admin/listings' });
+    if (overview.activeListings !== undefined) metrics.push({ text: 'Active listings', n: overview.activeListings, note: 'Listings marked active', href: '/admin/stores' });
     if (overview.totalUsers !== undefined) metrics.push({ text: 'Registered users', n: overview.totalUsers, note: 'All registered accounts', href: '/admin/users' });
     if (typeof counts.pendingCropRequests === 'number') metrics.push({ text: 'Crop requests', n: counts.pendingCropRequests, note: 'Waiting for a decision', href: '/admin/catalog' });
   }
@@ -47,7 +47,7 @@ export default function Dashboard() {
   const monitoring = [
     { permission: 'vendors.review', href: '/admin/vendors', title: 'Vendor verification', hint: 'Review applications' },
     { permission: 'orders.manage', href: '/admin/money', title: 'Financial reconciliation', hint: 'Compare ledger balances' },
-    { permission: 'prices.manage', href: '/admin/price-control', title: 'Market price control', hint: 'Review crop price limits' },
+    { permission: 'prices.manage', href: '/admin/stores', title: 'Market price control', hint: 'Review crop price limits' },
   ].filter((item) => can(item.permission));
   return (
     <div className="market-overview">

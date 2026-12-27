@@ -101,6 +101,7 @@ export function ProfileScreen() {
 
       <Card style={{ gap: 0, paddingVertical: space.xs }}>
         <Row icon="bell" title={t.account.notifications} badge={unread ? t.account.unread(unread) : undefined} onPress={() => router.push("/notifications" as never)} />
+        <Row icon="help" title="AgriTrade Assistant" note="Get help with orders, payments and technical problems" onPress={() => router.push("/assistant" as never)} />
         <Row icon="trend-up" title={t.prices.open} note="Market prices and alerts" onPress={() => router.push("/prices" as never)} />
         {vendor ? <Row icon="store" title={t.account.editStore} onPress={() => router.push("/vendor/edit-store" as never)} /> : <Row icon="block" title={t.account.blocked} onPress={() => router.push("/account/blocked" as never)} />}
         {vendor ? <Row icon="wallet" title={t.vendor.earningsTitle} onPress={() => router.push("/vendor/earnings" as never)} /> : null}

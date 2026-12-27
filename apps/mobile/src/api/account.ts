@@ -23,5 +23,5 @@ export const unblockStore = (storeId: string) => api<{ ok: true }>(`/stores/${st
 export const addRole = (role: Exclude<Role, "admin">) =>
   api<{ user: AuthUser; accessToken: string; expiresIn: number }>("/me/add-role", { method: "POST", body: { role } });
 
-export const updateStore = (body: { name?: string; description?: string | null; districtId?: string }) =>
+export const updateStore = (body: { name?: string; description?: string | null; districtId?: string; address?: string }) =>
   api<{ store: { id: string; name: string; description: string | null; districtId: string } }>("/stores/mine", { method: "PATCH", body });

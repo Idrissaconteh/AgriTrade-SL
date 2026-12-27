@@ -83,7 +83,7 @@ The repo is private, so the owner must add your GitHub account first (GitHub rep
 
 ```powershell
 cd D:\
-gh repo clone Al3x-Alison/agritrade
+gh repo clone Idrissaconteh/AgriTrade-SL
 cd agritrade
 ```
 

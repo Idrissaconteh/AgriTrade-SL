@@ -31,5 +31,8 @@ export const getDistricts = () => api<{ items: District[] }>("/catalog/districts
 export const getOnboardingStatus = () => api<OnboardingStatus>("/onboarding/status");
 export const buyerOnboarding = (body: { districtId: string; interestCategoryIds?: string[] }) =>
   api<OnboardingStatus>("/onboarding/buyer", { method: "POST", body });
-export const vendorOnboarding = (body: { nin: string; consent: true; store: { name: string; description?: string; districtId: string } }) =>
+export interface LocationCandidate { latitude: number; longitude: number; label: string; confidence: number; precision: string; source: string }
+export const previewVendorLocation = (body: { address: string; districtId: string }) =>
+  api<{ address: string; district: string; candidate: LocationCandidate | null }>('/location/preview', { method: 'POST', body });
+export const vendorOnboarding = (body: { nin: string; consent: true; store: { name: string; description?: string; districtId: string; address: string } }) =>
   api<OnboardingStatus>("/onboarding/vendor", { method: "POST", body });

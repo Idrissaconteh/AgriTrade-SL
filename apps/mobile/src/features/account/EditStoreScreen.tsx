@@ -28,6 +28,7 @@ export default function EditStoreScreen() {
 function Form({ initial, onSaved }: { initial: StoreBanner; onSaved: () => Promise<unknown> }) {
   const [name, setName] = useState(initial.name);
   const [about, setAbout] = useState(initial.description ?? "");
+  const [address, setAddress] = useState(initial.address ?? "");
   const [districtId, setDistrictId] = useState<string | null>(null); // empty means "keep the current district"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -36,7 +37,7 @@ function Form({ initial, onSaved }: { initial: StoreBanner; onSaved: () => Promi
   async function submit() {
     setBusy(true); setError(null);
     try {
-      await updateStore({ name: name.trim(), description: about.trim() || null, ...(districtId ? { districtId } : {}) });
+      await updateStore({ name: name.trim(), description: about.trim() || null, address: address.trim(), ...(districtId ? { districtId } : {}) });
       await onSaved();
       goBack();
     } catch (e) { setError(e); setBusy(false); }
@@ -51,6 +52,7 @@ function Form({ initial, onSaved }: { initial: StoreBanner; onSaved: () => Promi
       <Field label={t.account.storeAbout} value={about} onChangeText={setAbout} multiline maxLength={500} autoCapitalize="sentences" />
       <Text variant="muted">Now in: {initial.district}. Choose below only if you want to change it.</Text>
       <DistrictPicker label={t.account.storeDistrict} value={districtId} onChange={setDistrictId} />
+      <Field label="Store address or landmark" hint="This is used to place your store on the OpenStreetMap map." value={address} onChangeText={setAddress} multiline maxLength={250} autoCapitalize="words" />
     </Screen>
   );
 }

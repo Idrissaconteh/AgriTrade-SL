@@ -10,6 +10,7 @@ import { encryptNin, hashNin, ninLast3, assertValidNin } from '@/server/lib/nin'
 import { idSchema } from '@/server/lib/schemas';
 import { now } from '@/server/lib/time';
 import type { AuthUser } from '@/server/auth/types';
+import { saveStoreLocation } from './locationAssist';
 
 export const buyerOnboardingInput = z.object({
   districtId: idSchema,
@@ -25,6 +26,7 @@ export const vendorOnboardingInput = z.object({
     name: z.string().trim().min(2).max(80),
     description: z.string().trim().max(500).optional(),
     districtId: idSchema,
+    address: z.string().trim().min(5).max(250),
   }).strict(),
 }).strict();
 
@@ -85,10 +87,10 @@ export async function vendorOnboarding(user: AuthUser, raw: unknown) {
         .onConflictDoUpdate({ target: vendorProfiles.profileId, set: values });
       await tx.insert(stores).values({
         vendorProfileId: profile.id, name: input.store.name, description: input.store.description ?? null,
-        districtId: input.store.districtId, status: 'hidden',
+        districtId: input.store.districtId, address: input.store.address, status: 'hidden',
       }).onConflictDoUpdate({
         target: stores.vendorProfileId,
-        set: { name: input.store.name, description: input.store.description ?? null, districtId: input.store.districtId, updatedAt: now() },
+        set: { name: input.store.name, description: input.store.description ?? null, districtId: input.store.districtId, address: input.store.address, updatedAt: now() },
       });
       await tx.update(profiles).set({ districtId: input.store.districtId, onboardingStatus: 'complete', updatedAt: now() }).where(eq(profiles.id, profile.id));
     });
@@ -96,6 +98,9 @@ export async function vendorOnboarding(user: AuthUser, raw: unknown) {
     if (isUniqueViolation(err)) throw NIN_REFUSED();
     throw err;
   }
+  const [store] = await db.select({ id: stores.id }).from(stores).where(eq(stores.vendorProfileId, profile.id));
+  const [district] = await db.select({ name: locations.name }).from(locations).where(eq(locations.id, input.store.districtId));
+  if (store) await saveStoreLocation(store.id, input.store.address, district?.name ?? null);
   return onboardingStatus(user);
 }
 
@@ -106,7 +111,7 @@ export async function onboardingStatus(user: AuthUser) {
   if (user.activeRole !== 'vendor') return { ...base, reviewStatus: null, rejectionReason: null, store: null };
   const [v] = await db.select({ reviewStatus: vendorProfiles.reviewStatus, rejectionReason: vendorProfiles.rejectionReason })
     .from(vendorProfiles).where(eq(vendorProfiles.profileId, p.id));
-  const [s] = await db.select({ id: stores.id, name: stores.name, status: stores.status, verified: stores.verified }).from(stores).where(eq(stores.vendorProfileId, p.id));
+  const [s] = await db.select({ id: stores.id, name: stores.name, status: stores.status, verified: stores.verified, address: stores.address, latitude: stores.latitude, longitude: stores.longitude, locationLabel: stores.locationLabel, locationConfidence: stores.locationConfidence, locationPrecision: stores.locationPrecision }).from(stores).where(eq(stores.vendorProfileId, p.id));
   return { ...base, reviewStatus: v?.reviewStatus ?? 'incomplete', rejectionReason: v?.rejectionReason ?? null, store: s ?? null };
 }
 

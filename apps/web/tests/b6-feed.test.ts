@@ -560,4 +560,15 @@ describe('buyer view of a listing and the feed route', () => {
     expect(body.items[0]).toMatchObject({ type: 'listing', store: { name: 'Vee Farm' }, cheapest: { unit: 'bag', priceMinor: 50000 } });
     expect(await db.select({ n: sql<number>`count(*)::int` }).from(locations)).toBeTruthy();
   });
+
+  it('hides a price-flagged listing from the buyer feed and direct buyer detail', async () => {
+    const buyer = await makeBuyer();
+    const vendor = await makeVendor();
+    const listing = await liveListing(vendor);
+    await db.update(listings).set({ priceFlag: true }).where(eq(listings.id, listing.id));
+
+    const items = (await getFeed(buyer.user, feedQuery.parse({}))).items;
+    expect(items.some((item) => item.type === 'listing' && item.id === listing.id)).toBe(false);
+    await expect(buyerListingDetail(buyer.user, listing.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
 });

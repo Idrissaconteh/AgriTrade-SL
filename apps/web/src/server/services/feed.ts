@@ -126,6 +126,7 @@ const list = (items: string[]) => sql.join(items.map((i) => sql`${i}::uuid`), sq
 function hardWhere(c: Ctx): SQL[] {
   return [
     sql`l.status = 'active'`,
+    sql`l.price_flag = false`,                           // out-of-range prices stay hidden until an admin approves them
     sql`l.expires_at > ${c.at}`,                              // the feed protects itself if the job is late
     sql`s.status = 'active'`,
     sql`vp.review_status = 'approved'`,

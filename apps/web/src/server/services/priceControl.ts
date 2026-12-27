@@ -1,7 +1,7 @@
 // server/services/priceControl.ts
 // Price Control (permission prices.manage). For every crop and every unit of sale it can be sold in, an admin sets the
-// lowest and highest price a vendor should ask. A listing with a sell option outside that limit is flagged for review
-// (see priceFlags.ts); it is never blocked. Changing a limit re-checks the crop's existing listings at once. Every
+// lowest and highest price a vendor should ask. A listing with a sell option outside that limit is flagged and hidden
+// from buyers until an admin approves the exception (see priceFlags.ts). Changing a limit re-checks existing listings. Every
 // change is audited with the old and new limit.
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';

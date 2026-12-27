@@ -13,10 +13,10 @@ type Act = 'hide' | 'restore' | 'clear-price-flag';
 const WORDS: Record<Act, { title: string; confirm: string; intro: string; danger?: boolean }> = {
   hide: { title: 'Hide this listing', confirm: 'Hide', danger: true, intro: 'It leaves the feed, search and the store page at once. The vendor is told.' },
   restore: { title: 'Restore this listing', confirm: 'Restore', intro: 'It becomes visible again if it is still fresh.' },
-  'clear-price-flag': { title: 'Price is fine', confirm: 'Clear the flag', intro: 'You looked at the price and it is right for this market. The flag is removed.' },
+  'clear-price-flag': { title: 'Approve price exception', confirm: 'Approve price', intro: 'This price is outside the configured range, but you approve this listing to be visible to buyers.' },
 };
 
-export default function ListingsPage() {
+export function ListingsPanel() {
   const [filter, setFilter] = useState<Filter>('flagged');
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
@@ -38,7 +38,6 @@ export default function ListingsPage() {
 
   return (
     <>
-      <PageHeader title="Listings" subtitle="Review produce, price flags and listing visibility." />
       {data?.aiReviewEnabled ? <Notice kind="info">AI review is optional and checks only the listing’s crop name and description. That text is sent to OpenAI for analysis. Results are not saved and never take action automatically.</Notice> : null}
       <Tabs value={filter} onChange={setFilter} items={[['flagged', 'Price flags'], ['hidden', 'Hidden by an admin'], ['all', 'All']]} />
       {error ? <Notice kind="error">{error}</Notice> : null}
@@ -61,7 +60,7 @@ export default function ListingsPage() {
               {data?.aiReviewEnabled ? <Btn small onClick={() => checkListingWithAi(l.id)} disabled={aiReview?.busy}>AI text check</Btn> : null}
               {['active', 'paused', 'sold_out'].includes(l.status) ? <Btn small onClick={() => setDlg({ row: l, act: 'hide' })}>Hide</Btn> : null}
               {l.status === 'hidden_by_admin' ? <Btn small kind="primary" onClick={() => setDlg({ row: l, act: 'restore' })}>Restore</Btn> : null}
-              {l.priceFlag ? <Btn small onClick={() => setDlg({ row: l, act: 'clear-price-flag' })}>Price is fine</Btn> : null}
+              {l.priceFlag ? <Btn small onClick={() => setDlg({ row: l, act: 'clear-price-flag' })}>Approve price</Btn> : null}
             </div>
             {aiReview?.id === l.id ? (
               <div className="small" role={aiReview.error ? 'alert' : 'status'} style={{ marginTop: '.4rem', maxWidth: '18rem', whiteSpace: 'normal' }}>
@@ -85,4 +84,8 @@ export default function ListingsPage() {
       ) : null}
     </>
   );
+}
+
+export default function ListingsPage() {
+  return <><PageHeader title="Listings" subtitle="Review produce, price flags and listing visibility." /><ListingsPanel /></>;
 }

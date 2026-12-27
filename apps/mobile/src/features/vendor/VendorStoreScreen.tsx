@@ -14,6 +14,7 @@ import { Screen } from "@/components/Screen";
 import { Banner, EmptyState, errorMessage, ErrorState, SkeletonList } from "@/components/States";
 import { Text } from "@/components/Text";
 import { StarRow, Stars, TrustTags } from "@/features/browse/parts";
+import { OpenStreetMapPreview } from "@/components/OpenStreetMapPreview";
 import { FormSheet } from "@/features/orders/parts";
 import { useApi } from "@/hooks/useApi";
 import { dateTime, money, toMinor } from "@/lib/format";
@@ -102,6 +103,7 @@ export function VendorStoreScreen() {
           <Stars rating={s.rating} />
           <TrustTags store={s} />
           {s.description ? <Text variant="body" style={{ color: colors.muted, textAlign: "center" }}>{s.description}</Text> : null}
+          {s.location ? <OpenStreetMapPreview latitude={s.location.latitude} longitude={s.location.longitude} label={s.location.label} /> : <Text variant="caption" style={{ color: colors.muted, textAlign: "center" }}>Add your store address so buyers can find you on the map.</Text>}
         </Card>
       ) : null}
 
@@ -135,6 +137,11 @@ export function VendorStoreScreen() {
         <Shortcut icon="wallet" title={t.vendor.earningsTitle} onPress={() => router.push("/vendor/earnings" as never)} />
         <Shortcut icon="sprout" title="Request a crop" onPress={() => router.push("/vendor/request-crop" as never)} />
       </View>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.primarySoft }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}><Icon name="help" color={colors.primary} strong /></View>
+        <View style={{ flex: 1, gap: 2 }}><Text variant="bodyStrong">Store troubleshooting</Text><Text variant="muted">Send a store, map or listing problem to AgriTrade support.</Text></View>
+        <Button title="Get help" variant="secondary" compact onPress={() => router.push("/assistant" as never)} />
+      </Card>
 
       {storeId ? (
         <View style={{ gap: space.md }}>

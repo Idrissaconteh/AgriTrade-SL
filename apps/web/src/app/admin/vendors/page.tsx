@@ -4,11 +4,15 @@ import { api } from '../_lib/api';
 import { ago, dateTime } from '../_lib/format';
 import { useAdmin } from '../_components/AdminShell';
 import { Btn, Card, DataTable, Modal, Notice, PageHeader, ReasonDialog, StatusBadge, Tabs, useAction, useLoad } from '../_components/ui';
+import { OSMMap } from '../_components/OSMMap';
 
 interface Vendor {
   vendorProfileId: string; userId: string; displayName: string; email: string | null; phone: string | null; ninLast3: string | null;
   reviewStatus: string; submittedAt: string | null; rejectionReason: string | null; storeId: string | null; storeName: string | null;
   storeStatus: string | null; verified: boolean | null; district: string | null;
+  address: string | null; latitude: number | null; longitude: number | null; locationLabel: string | null;
+  locationConfidence: number | null; locationPrecision: string | null; locationSource: string | null;
+  locationApprovedAt: string | null;
 }
 type Status = 'pending_review' | 'approved' | 'rejected' | 'incomplete';
 
@@ -19,6 +23,7 @@ export default function VendorsPage() {
   const [reject, setReject] = useState<Vendor | null>(null);
   const [reveal, setReveal] = useState<Vendor | null>(null);
   const [nin, setNin] = useState<string | null>(null);
+  const [store, setStore] = useState<Vendor | null>(null);
   const act = useAction(() => { reload(); reloadCounts(); });
 
   return (
@@ -30,7 +35,7 @@ export default function VendorsPage() {
       <Card>
         <DataTable error={error} rows={data?.items} empty="Nobody in this list." cols={[
           { header: 'Vendor', cell: (v) => <><b>{v.displayName}</b><div className="muted small">{v.email ?? v.phone ?? ''}</div></> },
-          { header: 'Store', cell: (v) => <>{v.storeName ?? '—'}<div className="muted small">{v.district ?? ''} {v.storeStatus ? <StatusBadge status={v.storeStatus} /> : null} {v.verified ? <StatusBadge status="verified" /> : null}</div></> },
+          { header: 'Store', cell: (v) => <>{v.storeName ?? '—'}<div className="muted small">{v.district ?? ''} {v.storeStatus ? <StatusBadge status={v.storeStatus} /> : null} {v.verified ? <StatusBadge status="verified" /> : null}</div>{v.storeId ? <Btn small onClick={() => setStore(v)}>View store</Btn> : null}</> },
           { header: 'ID ends with', cell: (v) => <span className="mono">…{v.ninLast3 ?? '—'}</span> },
           { header: 'Sent', cell: (v) => <span title={dateTime(v.submittedAt)}>{ago(v.submittedAt)}</span> },
           { header: '', className: 'nowrap', cell: (v) => (
@@ -65,6 +70,12 @@ export default function VendorsPage() {
           <div className="actions"><Btn kind="primary" onClick={() => { setNin(null); setReveal(null); }}>Close</Btn></div>
         </Modal>
       ) : null}
+      {store ? <Modal title={store.storeName ?? 'Vendor store'} onClose={() => setStore(null)}>
+        <p><b>{store.displayName}</b><br /><span className="muted">{store.address ?? 'No address supplied'} · {store.district ?? 'No district'}</span></p>
+        {store.latitude !== null && store.longitude !== null ? <OSMMap key={`${store.latitude},${store.longitude}`} point={{ latitude: store.latitude, longitude: store.longitude, label: store.locationLabel }} height={300} /> : <Notice kind="warn">No map point has been found for this store yet. Ask the vendor to add a more specific address or landmark.</Notice>}
+        {store.locationConfidence !== null ? <p className="muted small">Location confidence: {store.locationConfidence}% · precision: {store.locationPrecision ?? 'unknown'} · source: OpenStreetMap</p> : null}
+        {store.latitude !== null && store.longitude !== null ? <div className="actions"><Btn kind="primary" onClick={() => act.run(() => api(`/api/admin/vendors/${store.vendorProfileId}/location`, { method: 'POST', body: { approved: !store.locationApprovedAt } }), store.locationApprovedAt ? 'Map point hidden from customers.' : 'Map point published to customers.')}>{store.locationApprovedAt ? 'Hide from customers' : 'Publish map point'}</Btn></div> : null}
+      </Modal> : null}
     </>
   );
 }

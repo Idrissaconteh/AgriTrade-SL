@@ -40,7 +40,8 @@ export async function loadPurchasable(conn: DbOrTx, optionIds: string[]) {
   const t = now();
   return rows.map((r) => {
     let problem: ItemProblem | null = null;
-    if (r.l.status !== 'active' && r.l.status !== 'sold_out') problem = 'listing_unavailable';
+    if (r.l.priceFlag) problem = 'listing_unavailable';
+    else if (r.l.status !== 'active' && r.l.status !== 'sold_out') problem = 'listing_unavailable';
     else if (r.l.expiresAt <= t) problem = 'listing_unavailable';
     else if (r.s.status !== 'active' || r.vendorStatus !== 'active' || r.review !== 'approved') problem = 'store_unavailable';
     else if (r.o.status !== 'active' || r.o.quantityAvailable <= 0) problem = 'sold_out';

@@ -74,6 +74,14 @@ The site address itself (`/`) now goes to the admin portal: signed-out people ge
 - Rate limiting for the other open browse routes.
 - Visual review of every changed screen, and a run of the phone app on a device.
 
+## 6b. Vendor locations and AgriMap
+
+- Vendor onboarding now collects an address or landmark in addition to the required district.
+- The server geocodes that address with OpenStreetMap Nominatim, stores latitude/longitude and a confidence/precision result, and shows the result back to the vendor before submission.
+- Automatic vendor location requires `AI_LOCATION_ENABLED=true` and `OPENAI_API_KEY`. The server asks OpenAI to normalize the address, then tries OpenStreetMap with the normalized address, the original address, and the selected district. Missing AI configuration is reported explicitly instead of silently creating an unlocated store.
+- Customers see a store's OpenStreetMap point only after an admin publishes it from Vendor management. Admins can inspect every approved vendor in **Stores & map** and publish/hide each point. Publishing and hiding are audited.
+- Exact coordinates are never exposed to customers before admin approval; the admin review view can inspect the candidate point and confidence.
+
 ## 7. Migrations added
 
 | File | Change |
@@ -81,6 +89,7 @@ The site address itself (`/`) now goes to the admin portal: signed-out people ge
 | `0011_delivery_fee_on_store.sql` | `stores.delivery_fee_minor` and two checks; turns delivery off for stores that had it and no fee |
 | `0012_google_sub.sql` | `users.google_sub` (unique) |
 | `0013_monime_wallets.sql` | new columns on `stores`, `payments`, `payout_requests` and a new table `wallet_transfers` (payment accounts) |
+| `0014_store_locations.sql` | vendor store address, geocoded coordinates, confidence/precision and admin publication state |
 
 ## 8. Check by hand
 

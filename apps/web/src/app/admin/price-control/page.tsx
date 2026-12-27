@@ -11,7 +11,7 @@ interface Row {
 interface Saved { flagged: number; cleared: number }
 
 /** The price limit of each crop and unit of sale. A listing priced outside it is flagged for review (never blocked). */
-export default function PriceControlPage() {
+export function PriceControlPanel() {
   const { data, error, reload } = useLoad<{ items: Row[] }>('/api/admin/price-control');
   const [edit, setEdit] = useState<Row | null>(null);
   const [remove, setRemove] = useState<Row | null>(null);
@@ -22,7 +22,6 @@ export default function PriceControlPage() {
 
   return (
     <>
-      <PageHeader title="Price limits" subtitle="Set the lowest and highest price a vendor should ask for each crop and unit of sale. A listing outside the limit is flagged for review; it is not blocked." />
       {error ? <Notice kind="error">{error}</Notice> : null}
       {done ? <Notice kind="ok">{done}</Notice> : null}
       {data && missing ? <Notice kind="warn">{missing} unit(s) of sale have no limit yet, so their listings are never flagged. Use Set limit to add one.</Notice> : null}
@@ -51,6 +50,10 @@ export default function PriceControlPage() {
       ) : null}
     </>
   );
+}
+
+export default function PriceControlPage() {
+  return <><PageHeader title="Price limits" subtitle="Set the lowest and highest price a vendor should ask for each crop and unit of sale. A listing outside the limit is flagged for review; it is not blocked." /><PriceControlPanel /></>;
 }
 
 function LimitDialog({ row, onClose, onDone }: { row: Row; onClose: () => void; onDone: (r: Saved) => void }) {

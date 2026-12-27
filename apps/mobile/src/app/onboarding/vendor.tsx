@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { vendorOnboarding } from "@/api/auth";
+import { previewVendorLocation, vendorOnboarding, type LocationCandidate } from "@/api/auth";
 import { ApiError, fieldError } from "@/api/client";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
@@ -15,6 +15,7 @@ import { DistrictPicker } from "@/features/onboarding/DistrictPicker";
 import { t } from "@/lib/strings";
 import { useSession } from "@/session/SessionProvider";
 import { colors, radius, space, TAP } from "@/theme/tokens";
+import { OpenStreetMapPreview } from "@/components/OpenStreetMapPreview";
 
 export default function VendorOnboarding() {
   const { reloadOnboarding, signOut, onboarding } = useSession();
@@ -23,16 +24,31 @@ export default function VendorOnboarding() {
   const [storeName, setStoreName] = useState("");
   const [about, setAbout] = useState("");
   const [districtId, setDistrictId] = useState<string | null>(null);
+  const [address, setAddress] = useState("");
+  const [candidate, setCandidate] = useState<LocationCandidate | null>(null);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  const ready = nin.trim().length >= 3 && consent && storeName.trim().length >= 2 && !!districtId;
+  const ready = nin.trim().length >= 3 && consent && storeName.trim().length >= 2 && !!districtId && address.trim().length >= 5;
+
+  async function locate() {
+    if (!districtId || address.trim().length < 5) return;
+    setLocationBusy(true); setLocationMessage("");
+    try {
+      const result = await previewVendorLocation({ address: address.trim(), districtId });
+      setCandidate(result.candidate);
+      setLocationMessage(result.candidate ? `Found a ${result.candidate.precision} match (${result.candidate.confidence}% confidence). Check the pin before sending.` : "We could not find that address yet. Add a nearby town, chiefdom or landmark.");
+    } catch (e) { setLocationMessage(errorMessage(e)); }
+    setLocationBusy(false);
+  }
 
   async function submit() {
     if (!ready || !districtId) return;
     setBusy(true); setError(null);
     try {
-      await vendorOnboarding({ nin: nin.trim(), consent: true, store: { name: storeName.trim(), districtId, ...(about.trim() ? { description: about.trim() } : {}) } });
+      await vendorOnboarding({ nin: nin.trim(), consent: true, store: { name: storeName.trim(), districtId, address: address.trim(), ...(about.trim() ? { description: about.trim() } : {}) } });
       await reloadOnboarding();
       router.replace("/");
     } catch (e) { setError(e); setBusy(false); }
@@ -70,6 +86,10 @@ export default function VendorOnboarding() {
       <Field label={t.onboarding.storeName} hint={t.onboarding.storeHint} value={storeName} onChangeText={setStoreName} autoCapitalize="words" error={fieldError(error, "store.name")} />
       <Field label={`${t.onboarding.storeDescription} (${t.common.optional})`} value={about} onChangeText={setAbout} multiline maxLength={500} autoCapitalize="sentences" />
       <DistrictPicker label={t.onboarding.storeDistrict} value={districtId} onChange={setDistrictId} />
+      <Field label="Store address or landmark" hint="Use a town, chiefdom, road, landmark or nearby place so AgriAI can locate your store on the map." value={address} onChangeText={(v) => { setAddress(v); setCandidate(null); }} multiline maxLength={250} autoCapitalize="words" error={fieldError(error, "store.address")} />
+      <Button title={locationBusy ? "Locating…" : "Find my store on the map"} variant="secondary" loading={locationBusy} disabled={!districtId || address.trim().length < 5} onPress={locate} />
+      {locationMessage ? <Banner tone={candidate ? "info" : "warning"} text={locationMessage} /> : null}
+      {candidate ? <OpenStreetMapPreview latitude={candidate.latitude} longitude={candidate.longitude} label={candidate.label} /> : null}
       <Button title={t.profile.logout} variant="link" onPress={signOut} />
     </Screen>
   );

@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BarChart3, Banknote, Bell, Search, ChevronDown, ChevronRight, ClipboardList, CreditCard, Download, Flag, Gauge, Leaf, LayoutDashboard, LogOut, Menu, Megaphone, Package, ScrollText, Settings, ShieldCheck, ShoppingBasket, Sprout, Tag, UserCog, Users, Wallet, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Banknote, Bell, Search, ChevronDown, ChevronRight, ClipboardList, CreditCard, Download, Flag, Gauge, Leaf, LayoutDashboard, LogOut, MapPinned, Menu, Megaphone, MessageCircle, Package, ScrollText, Settings, ShieldCheck, Sprout, Tag, UserCog, Users, Wallet, X, type LucideIcon } from 'lucide-react';
 import { api, errorText, setCsrf } from '../_lib/api';
 import type { DashboardOverview } from '../_lib/dashboard';
 import { Loading } from './ui';
@@ -34,8 +34,8 @@ interface NavItem { href: string; text: string; icon: LucideIcon; permission?: s
 const NAV: Array<{ group: string; items: NavItem[] }> = [
   { group: 'Overview', items: [{ href: '/admin', text: 'Dashboard', icon: LayoutDashboard }] },
   { group: 'Marketplace', items: [
-    { href: '/admin/vendors', icon: ShieldCheck, text: 'Vendor management', permission: 'vendors.review', count: 'pendingVendors' },
-    { href: '/admin/listings', icon: ShoppingBasket, text: 'Product listings', permission: 'listings.moderate', count: 'priceFlaggedListings' },
+    { href: '/admin/vendors', icon: ShieldCheck, text: 'Vendor applications', permission: 'vendors.review', count: 'pendingVendors' },
+    { href: '/admin/stores', icon: MapPinned, text: 'Vendors, stores & controls', permission: 'vendors.review' },
     { href: '/admin/orders', icon: Package, text: 'Orders', permission: 'orders.manage' },
     { href: '/admin/prices', icon: BarChart3, text: 'Market prices', permission: 'prices.manage', count: 'stalePrices' },
     { href: '/admin/orders/queue', icon: ClipboardList, text: 'Resolution queue', permission: 'orders.manage', count: 'openDisputes' },
@@ -46,19 +46,19 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     { href: '/admin/money', icon: Wallet, text: 'Financial ledger', permission: 'orders.manage' },
     { href: '/admin/promotions', icon: Megaphone, text: 'Promotions', permission: 'promos.manage' },
   ] },
-  { group: 'System', items: [
-    { href: '/admin/export', icon: Download, text: 'Reports & research', permission: 'data.export' },
-    { href: '/admin/admins', icon: UserCog, text: 'Roles & permissions', permission: 'admins.manage' },
-    { href: '/admin/settings', icon: Settings, text: 'Settings', permission: 'settings.manage' },
-  ] },
   { group: 'More tools', items: [
     { href: '/admin/catalog', icon: Sprout, text: 'Catalog and crop requests', permission: 'catalog.manage', count: 'pendingCropRequests' },
-    { href: '/admin/price-control', icon: Gauge, text: 'Price limits', permission: 'prices.manage' },
     { href: '/admin/discounts', icon: Tag, text: 'Discount codes', permission: 'promos.manage' },
     { href: '/admin/moderation', icon: Flag, text: 'Ratings and reports', permission: 'ratings.moderate', count: 'openReports' },
     { href: '/admin/users', icon: Users, text: 'Users', permission: 'users.manage' },
     { href: '/admin/audit', icon: ScrollText, text: 'Audit log', permission: 'audit.view' },
     { href: '/admin/jobs', icon: Gauge, text: 'Background jobs', permission: 'settings.manage' },
+    { href: '/admin/support', icon: MessageCircle, text: 'AgriTrade support', permission: 'orders.manage' },
+  ] },
+  { group: 'System', items: [
+    { href: '/admin/export', icon: Download, text: 'Reports & research', permission: 'data.export' },
+    { href: '/admin/admins', icon: UserCog, text: 'Roles & permissions', permission: 'admins.manage' },
+    { href: '/admin/settings', icon: Settings, text: 'Settings', permission: 'settings.manage' },
   ] },
 ];
 
@@ -75,6 +75,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [updatedAt, setUpdatedAt] = useState('');
   const [countsLoading, setCountsLoading] = useState(true);
   const [countsError, setCountsError] = useState('');
+  const [supportAlert, setSupportAlert] = useState(false);
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -131,6 +132,25 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => { void reloadCounts(); }, 0);
     return () => window.clearTimeout(timer);
   }, [me, isPublic, pathname, reloadCounts]);
+
+  // Keep an administrator aware of new assistant/vendor cases without requiring a page refresh.
+  useEffect(() => {
+    if (!me || isPublic || !(me.adminLevel === 'super_admin' || me.permissions.includes('orders.manage'))) return;
+    let live = true;
+    let previous: number | null = null;
+    const check = async () => {
+      try {
+        const result = await api<{ items: unknown[] }>('/api/admin/support-cases?status=open');
+        if (!live) return;
+        const count = result.items.length;
+        if (previous !== null && count > previous) setSupportAlert(true);
+        previous = count;
+      } catch { /* The support page remains the source of truth if polling is unavailable. */ }
+    };
+    void check();
+    const timer = window.setInterval(() => { void check(); }, 5_000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [me, isPublic]);
 
   useEffect(() => {
     if (!checked) return;
@@ -196,12 +216,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <div className="side-profile"><span className="who"><span className="avatar" aria-hidden="true">{me.displayName.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span><span>{me.displayName}<small>{me.adminLevel === 'super_admin' ? 'Super admin' : 'Administrator'}</small></span></span></div>
         </aside>
         <div className="admin-workspace" ref={workspace}>
+          {supportAlert ? <div className="admin-support-toast" role="alert"><MessageCircle size={18} aria-hidden="true" /><span><b>New support request</b><small>A vendor or customer needs admin help.</small></span><Link href="/admin/stores" onClick={() => setSupportAlert(false)}>Review in Stores &amp; map</Link><button type="button" className="icon-btn" aria-label="Dismiss support alert" onClick={() => setSupportAlert(false)}><X size={16} /></button></div> : null}
           <header className="admin-top">
             <button ref={menuButton} type="button" className="icon-btn admin-menu-btn" onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open} aria-controls="admin-sidebar"><Menu size={20} /></button>
             <div className="top-context"><span>Workspace</span><ChevronRight size={13} aria-hidden="true" /><span>{pathname === '/admin' ? 'Overview' : NAV.flatMap((g) => g.items).filter((i) => i.href === pathname || (i.href !== '/admin' && pathname.startsWith(`${i.href}/`))).sort((a, b) => b.href.length - a.href.length)[0]?.text ?? 'Account'}</span></div>
             <div className="top-actions">
               <div className="workspace-search" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setQuery(''); }}>
-                <Search size={15} aria-hidden="true" />
+                <button type="button" className="search-submit" aria-label="Search admin pages" disabled={!query.trim() || !matches.length} onClick={() => { if (matches.length) { router.push(matches[0].href); setQuery(''); } }}><Search size={15} aria-hidden="true" /></button>
                 <input type="search" aria-label="Search admin pages" placeholder="Search pages…" value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {

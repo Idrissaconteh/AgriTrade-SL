@@ -20,7 +20,7 @@ There is **no root package.json**. You run `npm` inside `apps/web` and inside `a
 
 ## Quick start for a teammate
 
-1. Install Node 26.8.1, PostgreSQL 17 and Git (section 1), then `git clone https://github.com/Al3x-Alison/agritrade.git`.
+1. Install Node 26.8.1, PostgreSQL 17 and Git (section 1), then `git clone https://github.com/Idrissaconteh/AgriTrade-SL.git`.
 2. `cd apps\web ; npm ci ; cd ..\mobile ; npm ci ; cd ..\..` then copy `apps\web\.env.example` to `apps\web\.env` and fill it in (section 3). Leave the payment and `GOOGLE_CLIENT_IDS` values empty: the app then uses a fake payment provider and nothing real is touched.
 3. Make the databases and build them (section 2, steps 6 and 7): `scripts\setup-db.ps1`, then `npm run db:migrate` and `npm run db:seed` in `apps\web`.
 4. Run `npm run dev` in `apps\web` (open http://localhost:3000, which is the admin login) and `npx expo start` in `apps\mobile`. First admin: section 2, step 12.
@@ -86,7 +86,7 @@ Open PowerShell in the project root (the folder that contains `apps`, `scripts` 
    Start-Service postgresql-x64-17 # if it is Stopped (run PowerShell as Administrator)
    psql --version                  # if "not recognized": add C:\Program Files\PostgreSQL\17\bin to PATH, then open a new PowerShell
    ```
-3. **Get the project.** `git clone https://github.com/Al3x-Alison/agritrade.git` (one repository holds both apps), or unzip a transfer zip. Do not copy `node_modules`, `.next`, `.expo` or `.env`.
+3. **Get the project.** `git clone https://github.com/Idrissaconteh/AgriTrade-SL.git` (one repository holds both apps), or unzip a transfer zip. Do not copy `node_modules`, `.next`, `.expo` or `.env`.
 4. **Install packages** with the lockfiles (exact versions):
    ```powershell
    cd apps\web ; npm ci ; cd ..\mobile ; npm ci ; cd ..\..
@@ -166,11 +166,31 @@ Never commit `.env`. Never put a secret in a `NEXT_PUBLIC_` or `EXPO_PUBLIC_` va
 | `MAILER` | Email mode: `console` (default), `smtp`, or test-only `memory` | `console` | no |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | SMTP server, port, login, password/app password, and optional sender (defaults to `SMTP_USER`); `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are required when `MAILER=smtp` | provider-specific | `SMTP_PASS` |
 | `AI_MODERATION_ENABLED` | Enables the admin-triggered listing text check when set to `true`; otherwise off | `false` | no |
-| `OPENAI_API_KEY` | Server-only key used by the optional admin listing text check | unset | yes |
+| `AI_MODERATION_PROVIDER` | Ordered moderation providers: `gemini` and/or `openai` | `gemini,openai` | no |
+| `GEMINI_MODERATION_MODEL` | Gemini model used for the structured listing safety classifier | `gemini-3.8-flash` | no |
+| `OPENAI_API_KEY` | Server-only OpenAI-compatible API key used by AI location normalization and optional admin listing text check | unset | yes |
+| `OPENAI_BASE_URL` | OpenAI-compatible API base URL for the web server | `https://api.openai.com/v1` | no |
+| `OPENAI_LOCATION_MODEL` | Model used to normalize vendor addresses before OpenStreetMap lookup | `gpt-4o-mini` | no |
+| `AI_LOCATION_PROVIDER` | Ordered, comma-separated AI gateways for vendor address normalization: `gemini`, `opencode`, `openai` | `openai` | no |
+| `AI_SUPPORT_PROVIDER` | Ordered support-assistant providers: `gemini`, `opencode` and/or `openai` | `gemini,opencode,openai` | no |
+| `AI_ASSISTANT_MODE` | Assistant mode: `local` (free rule engine), `auto` (local first, paid provider only for unknown requests), or `ai` | `local` | no |
+| `GEMINI_API_KEY` | Server-only Google AI Studio/Gemini API key | unset | yes |
+| `GEMINI_BASE_URL` | Gemini OpenAI-compatible API base URL | `https://generativelanguage.googleapis.com/v1beta/openai` | no |
+| `GEMINI_LOCATION_MODEL` | Gemini model used for address normalization | `gemini-3.8-flash` | no |
+| `GEMINI_SUPPORT_MODEL` | Gemini model used by the AgriTrade support assistant | `gemini-3.8-flash` | no |
+| `OPENAI_SUPPORT_MODEL` | OpenAI model used as support-assistant fallback | `gpt-4o-mini` | no |
+| `OPENCODE_SUPPORT_MODEL` | OpenCode model used as support-assistant fallback | `deepseek-v4.1-flash-free` | no |
+| `OPENCODE_API_KEY` | Server-only OpenCode Console key when `AI_LOCATION_PROVIDER=opencode` | unset | yes |
+| `OPENCODE_BASE_URL` | OpenCode OpenAI-compatible inference base URL | `https://opencode.ai/inference/openai/v1` | no |
+| `OPENCODE_LOCATION_MODEL` | OpenCode model enabled for external API use | unset | no |
+| `OPENWEATHER_API_KEY` | Server-only OpenWeather key used for current weather at an approved store coordinate | unset | yes |
+| `GEOAPIFY_API_KEY` | Server-only Geoapify key used by the admin vendor map | unset | yes |
+| `GEOAPIFY_MAP_STYLE` | Geoapify static-map style | `osm-bright` | no |
+| `AI_LOCATION_ENABLED` | Required for automatic vendor location: the server uses OpenAI to normalize the address before OpenStreetMap geocoding | `true` | yes |
 
 Required to start: `DATABASE_URL`, `SESSION_SECRET`, `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_PEPPER`, `NIN_ENCRYPTION_KEY`, `NIN_HASH_KEY`, `STUDY_SALT`, `APP_URL`, `CRON_SECRET`. The Monime ones are needed only for real payments.
 
-The optional listing AI text check is off by default. To enable it, set `AI_MODERATION_ENABLED=true` and `OPENAI_API_KEY` in `apps\web\.env`, then restart the web server. An admin must trigger each check from the Listings page; only the listing's crop name and description are sent to OpenAI. Results are not stored and never change listings or accounts. To disable it, set the flag back to `false` (or remove the key) and restart the server.
+The optional listing AI text check is off by default. To enable it, set `AI_MODERATION_ENABLED=true`, `AI_MODERATION_PROVIDER=gemini,openai`, and `GEMINI_API_KEY` in `apps\web\.env`, then restart the web server. Gemini receives only the listing crop name and description and must return a strict JSON category list. If Gemini is unavailable, the configured OpenAI moderation provider is tried. Results are not stored and never change listings or accounts. To disable it, set the flag back to `false` (or remove the keys) and restart the server.
 
 `progress.md` also mentions `MIN_WITHDRAWAL_MINOR`, `MONIME_FEE_BORNE_BY` and `PAYOUT_FEE_MODE`. They are not in `.env.example`; unknown, owner must confirm if they must be set.
 

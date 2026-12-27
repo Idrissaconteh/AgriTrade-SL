@@ -123,6 +123,7 @@ export interface StoreBanner {
   id: string;
   name: string;
   description: string | null;
+  address: string | null;
   district: string;
   verified: boolean;
   topSeller: boolean;
@@ -132,6 +133,7 @@ export interface StoreBanner {
   districtId: string;
   offersPickup: boolean;
   offersDelivery: boolean;
+  location: { latitude: number; longitude: number; label: string | null; confidence: number | null; precision: string | null; source: string | null } | null;
 }
 export const getStore = (id: string) => api<{ store: StoreBanner }>(`/stores/${id}`);
 

@@ -24,6 +24,7 @@ import { t } from "@/lib/strings";
 import { colors, radius, space } from "@/theme/tokens";
 import { FeedList } from "./FeedList";
 import { StarRow, Stars, TrustTags } from "./parts";
+import { OpenStreetMapPreview } from "@/components/OpenStreetMapPreview";
 
 function Ratings({ storeId }: { storeId: string }) {
   const { isGuest } = useSession();
@@ -132,6 +133,7 @@ export function StoreScreen() {
           {s.offersDelivery ? <Badge icon="truck" label="Delivers to you" tone="good" /> : null}
         </View>
         {s.description ? <Text variant="body" style={{ color: colors.muted, textAlign: "center" }}>{s.description}</Text> : null}
+        {s.location ? <OpenStreetMapPreview latitude={s.location.latitude} longitude={s.location.longitude} label={s.location.label} /> : <Text variant="caption" style={{ color: colors.muted, textAlign: "center" }}>The store location will appear after it has been verified.</Text>}
       </Card>
       {problem ? <Banner tone="error" text={errorMessage(problem)} /> : null}
       {reported ? <Banner tone="success" text={t.account.reportDone} /> : null}

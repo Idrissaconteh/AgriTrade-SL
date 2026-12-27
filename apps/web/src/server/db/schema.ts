@@ -32,6 +32,8 @@ export const complaintStatus  = pgEnum('complaint_status', ['open', 'upheld', 'd
 export const reportTarget     = pgEnum('report_target', ['listing', 'vendor', 'rating', 'buyer']);
 export const reportReason     = pgEnum('report_reason', ['fake', 'unsafe', 'not_fresh', 'abusive', 'other']);
 export const reportStatus     = pgEnum('report_status', ['open', 'actioned', 'dismissed']);
+export const assistantMessageRole = pgEnum('assistant_message_role', ['user', 'assistant']);
+export const supportCaseStatus = pgEnum('support_case_status', ['open', 'in_progress', 'resolved', 'closed']);
 
 /* ---------- reference data ---------- */
 export const locations = pgTable('locations', {
@@ -253,6 +255,16 @@ export const stores = pgTable('stores', {
   name: text('name').notNull(),
   description: text('description'),
   districtId: uuid('district_id').notNull().references(() => locations.id),
+  address: text('address'),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  locationLabel: text('location_label'),
+  locationConfidence: integer('location_confidence'),
+  locationPrecision: text('location_precision'),
+  locationSource: text('location_source'),
+  locationUpdatedAt: ts('location_updated_at'),
+  locationApprovedAt: ts('location_approved_at'),
+  locationApprovedBy: uuid('location_approved_by').references(() => users.id),
   logoUrl: text('logo_url'),
   bannerUrl: text('banner_url'),
   status: storeStatus('status').notNull().default('hidden'),   // hidden until the vendor is approved
@@ -265,6 +277,9 @@ export const stores = pgTable('stores', {
   updatedAt: ts('updated_at').notNull().defaultNow(),
 }, (t) => [
   index('stores_district_idx').on(t.districtId), index('stores_name_trgm_idx').using('gin', t.name.op('gin_trgm_ops')),
+  check('stores_latitude_ok', sql`${t.latitude} IS NULL OR ${t.latitude} BETWEEN -90 AND 90`),
+  check('stores_longitude_ok', sql`${t.longitude} IS NULL OR ${t.longitude} BETWEEN -180 AND 180`),
+  check('stores_location_confidence_ok', sql`${t.locationConfidence} IS NULL OR ${t.locationConfidence} BETWEEN 0 AND 100`),
   check('stores_delivery_fee_ok', sql`${t.deliveryFeeMinor} IS NULL OR ${t.deliveryFeeMinor} >= 0`),
   check('stores_delivery_needs_fee', sql`${t.offersDelivery} = false OR ${t.deliveryFeeMinor} IS NOT NULL`),   // a store cannot deliver without a fee
 ]);
@@ -695,6 +710,38 @@ export const reports = pgTable('reports', {
   index('reports_status_idx').on(t.status, t.createdAt),
   uniqueIndex('reports_open_once_idx').on(t.reporterUserId, t.targetType, t.targetId).where(sql`${t.status} = 'open'`),
 ]);
+
+/* ---------- AgriTrade assistant support (Phase 1/2) ---------- */
+export const assistantConversations = pgTable('assistant_conversations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  language: text('language').notNull().default('en'),
+  pageContext: text('page_context'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+}, (t) => [index('assistant_conversations_user_idx').on(t.userId, t.updatedAt)]);
+
+export const assistantMessages = pgTable('assistant_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  conversationId: uuid('conversation_id').notNull().references(() => assistantConversations.id, { onDelete: 'cascade' }),
+  role: assistantMessageRole('role').notNull(),
+  content: text('content').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+}, (t) => [index('assistant_messages_conversation_idx').on(t.conversationId, t.createdAt)]);
+
+export const supportCases = pgTable('support_cases', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  conversationId: uuid('conversation_id').references(() => assistantConversations.id),
+  orderId: uuid('order_id').references(() => orders.id),
+  category: text('category').notNull().default('general'),
+  summary: text('summary').notNull(),
+  status: supportCaseStatus('status').notNull().default('open'),
+  adminUserId: uuid('admin_user_id').references(() => users.id),
+  resolutionNote: text('resolution_note'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+}, (t) => [index('support_cases_status_idx').on(t.status, t.createdAt), index('support_cases_user_idx').on(t.userId, t.createdAt)]);
 
 /* ---------- payments, ledger, withdrawals, refunds (B9) ---------- */
 // Design: agritrade-context/context/content/commerce/internal-ledger.md

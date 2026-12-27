@@ -34,7 +34,11 @@ foreach ($p in 3000, 8081) {
   else { Write-Status "OK" "Port $p is free" }
 }
 $pg = Get-NetTCPConnection -State Listen -LocalPort 5432 -ErrorAction SilentlyContinue
-Check ($null -ne $pg) "Something is listening on port 5432 (PostgreSQL)"
+$pgReachable = $null -ne $pg
+if (-not $pgReachable) {
+  try { $pgReachable = Test-NetConnection -ComputerName "localhost" -Port 5432 -InformationLevel Quiet -WarningAction SilentlyContinue } catch { $pgReachable = $false }
+}
+Check $pgReachable "PostgreSQL is reachable on port 5432"
 
 # --- .env ---
 Check (Test-Path $EnvFile) "apps\web\.env exists (copy from .env.example)"

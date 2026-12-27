@@ -14,6 +14,7 @@ import type { ReqMeta } from '@/server/lib/http';
 import { recordAudit } from './audit';
 import { notify } from './notifications';
 import { ensureWallet } from './wallets';
+import { saveStoreLocation } from './locationAssist';
 
 export const queueQuery = z.object({
   status: z.enum(['pending_review', 'approved', 'rejected', 'incomplete']).default('pending_review'),
@@ -37,6 +38,14 @@ export async function reviewQueue(raw: unknown) {
     storeStatus: stores.status,
     verified: stores.verified,
     district: locations.name,
+    address: stores.address,
+    latitude: stores.latitude,
+    longitude: stores.longitude,
+    locationLabel: stores.locationLabel,
+    locationConfidence: stores.locationConfidence,
+    locationPrecision: stores.locationPrecision,
+    locationSource: stores.locationSource,
+    locationApprovedAt: stores.locationApprovedAt,
   }).from(vendorProfiles)
     .innerJoin(profiles, eq(profiles.id, vendorProfiles.profileId))
     .innerJoin(users, eq(users.id, profiles.userId))
@@ -51,7 +60,7 @@ async function loadVendor(vendorProfileId: string) {
   idSchema.parse(vendorProfileId);
   const [row] = await db.select({
     profileId: vendorProfiles.profileId, userId: profiles.userId, reviewStatus: vendorProfiles.reviewStatus,
-    ninEncrypted: vendorProfiles.ninEncrypted, storeId: stores.id, storeStatus: stores.status, verified: stores.verified,
+    ninEncrypted: vendorProfiles.ninEncrypted, storeId: stores.id, storeStatus: stores.status, verified: stores.verified, locationApprovedAt: stores.locationApprovedAt,
   }).from(vendorProfiles)
     .innerJoin(profiles, eq(profiles.id, vendorProfiles.profileId))
     .leftJoin(stores, eq(stores.vendorProfileId, vendorProfiles.profileId))
@@ -104,6 +113,35 @@ export async function setVerified(admin: AdminUser, vendorProfileId: string, ver
       before: { verified: v.verified }, after: { verified }, ip: meta.ip, userAgent: meta.userAgent,
     });
   });
+}
+
+/** Publish or withdraw the precise map point. The vendor's address remains private until this is approved. */
+export async function setLocationApproved(admin: AdminUser, vendorProfileId: string, approved: boolean, meta: ReqMeta) {
+  const v = await loadVendor(vendorProfileId);
+  if (v.reviewStatus !== 'approved' || !v.storeId) throw Conflict('NOT_APPROVED', 'Only approved vendors can have a public map point.');
+  await db.transaction(async (tx) => {
+    await tx.update(stores).set({ locationApprovedAt: approved ? now() : null, locationApprovedBy: approved ? admin.id : null, updatedAt: now() }).where(eq(stores.id, v.storeId!));
+    await recordAudit(tx, {
+      adminUserId: admin.id, action: approved ? 'store.location_publish' : 'store.location_unpublish', targetType: 'store', targetId: v.storeId,
+      before: { locationApprovedAt: v.locationApprovedAt }, after: { locationApproved: approved }, ip: meta.ip, userAgent: meta.userAgent,
+    });
+  });
+}
+
+/** Re-run the OpenStreetMap geocoder for an approved vendor's store address. */
+export async function refreshLocation(admin: AdminUser, vendorProfileId: string, meta: ReqMeta) {
+  const v = await loadVendor(vendorProfileId);
+  if (v.reviewStatus !== 'approved' || !v.storeId) throw Conflict('NOT_APPROVED', 'Only approved vendors can have a map point.');
+  const [store] = await db.select({ address: stores.address, districtId: stores.districtId }).from(stores).where(eq(stores.id, v.storeId));
+  if (!store?.address) throw Conflict('ADDRESS_REQUIRED', 'This store has no address to locate.');
+  const [district] = await db.select({ name: locations.name }).from(locations).where(eq(locations.id, store.districtId));
+  const candidate = await saveStoreLocation(v.storeId, store.address, district?.name ?? null);
+  await recordAudit(db, {
+    adminUserId: admin.id, action: 'store.location_refresh', targetType: 'store', targetId: v.storeId,
+    after: { found: !!candidate, source: candidate?.source ?? null, precision: candidate?.precision ?? null },
+    ip: meta.ip, userAgent: meta.userAgent,
+  });
+  return candidate;
 }
 
 /** Reveal the full NIN. Needs vendors.view_nin and a reason. The audit row records "revealed" and the reason only. */

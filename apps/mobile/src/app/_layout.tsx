@@ -60,6 +60,7 @@ function Root() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="confirm-email" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="assistant" />
         <Stack.Screen name="prices/alerts" />
         <Stack.Screen name="account/password" />
       </Stack.Protected>

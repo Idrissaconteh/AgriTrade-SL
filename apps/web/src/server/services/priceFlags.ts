@@ -1,8 +1,9 @@
 // server/services/priceFlags.ts
 // The price flag on a listing (RF-06). A listing is flagged when the price of any of its sell options is outside the
 // price limit (lowest and highest allowed price) that an admin set for that crop and unit of sale in Price Control.
-// A flag never blocks a vendor: the listing stays live and an admin reviews it. Listings with an "Other" crop have no
-// limit, so they are never flagged. This file holds the one rule, so listings, the catalog and Price Control agree.
+// A flag blocks buyer visibility and checkout until an admin clears it, while the vendor can still edit the listing.
+// Listings with an "Other" crop have no limit, so they are never flagged. This file holds the one rule, so listings,
+// the catalog and Price Control agree.
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db';
 import { cropPriceRanges, listingOptions, listings, units } from '@/server/db/schema';

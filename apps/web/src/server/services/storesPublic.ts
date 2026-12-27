@@ -20,8 +20,12 @@ export async function storeBanner(storeId: string) {
   if (!row || row.s.status !== 'active' || row.userStatus !== 'active' || row.review !== 'approved') throw NotFound('Store not found.');
   const [st] = await db.select().from(vendorStats).where(eq(vendorStats.storeId, storeId));
   return {
-    id: row.s.id, name: row.s.name, description: row.s.description, district: row.district, districtId: row.s.districtId, verified: row.s.verified,
+    id: row.s.id, name: row.s.name, description: row.s.description, address: row.s.address, district: row.district, districtId: row.s.districtId, verified: row.s.verified,
     offersPickup: row.s.offersPickup, offersDelivery: row.s.offersDelivery,
+    location: row.s.locationApprovedAt && row.s.latitude !== null && row.s.longitude !== null ? {
+      latitude: row.s.latitude, longitude: row.s.longitude, label: row.s.locationLabel, confidence: row.s.locationConfidence,
+      precision: row.s.locationPrecision, source: row.s.locationSource,
+    } : null,
     topSeller: !!st?.topSeller, memberSince: row.s.createdAt,
     rating: st?.ratingCount ? { average: Math.round(st.avgRating * 10) / 10, count: st.ratingCount } : null,
     completedSales: roundedSales(st?.completedOrders ?? 0),

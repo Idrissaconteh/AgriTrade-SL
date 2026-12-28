@@ -1,21 +1,24 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api, errorText } from '../_lib/api';
 import { ago } from '../_lib/format';
-import { Btn, Card, DataTable, Field, Notice, PageHeader, StatusBadge, useLoad } from '../_components/ui';
+import { Btn, Card, DataTable, Field, Loading, Notice, PageHeader, StatusBadge, useLoad } from '../_components/ui';
 
 export interface UserRow {
   id: string; email: string | null; phone: string | null; status: string; suspendedUntil: string | null; createdAt: string; lastLoginAt: string | null;
   roles: string[]; displayName: string; store: { storeId: string; storeName: string; storeStatus: string } | null;
 }
 
-export default function UsersPage() {
+function UsersContent() {
+  const params = useSearchParams();
+  const requestedRole = params.get('role');
+  const initialRole = requestedRole === 'buyer' || requestedRole === 'vendor' ? requestedRole : '';
   const router = useRouter();
   const [search, setSearch] = useState('');
-  const [role, setRole] = useState('');
+  const [role, setRole] = useState(initialRole);
   const [status, setStatus] = useState('');
-  const [applied, setApplied] = useState({ search: '', role: '', status: '' });
+  const [applied, setApplied] = useState({ search: '', role: initialRole, status: '' });
   const [more, setMore] = useState<{ items: UserRow[]; next: string | null } | null>(null);
   const [err, setErr] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -57,4 +60,13 @@ export default function UsersPage() {
       {next ? <p style={{ marginTop: '1rem' }}><Btn onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading...' : 'Load more'}</Btn></p> : null}
     </>
   );
+}
+
+function UsersRoute() {
+  const params = useSearchParams();
+  return <UsersContent key={params.get('role') ?? ''} />;
+}
+
+export default function UsersPage() {
+  return <Suspense fallback={<><PageHeader title="Users" /><Loading /></>}><UsersRoute /></Suspense>;
 }

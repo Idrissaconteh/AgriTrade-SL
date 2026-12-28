@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { api } from '../_lib/api';
 import { dateTime, money } from '../_lib/format';
-import { Badge, Btn, Card, DataTable, Field, Notice, PageHeader, ReasonDialog, StatusBadge, Tabs, useLoad } from '../_components/ui';
+import { Badge, Btn, Card, DataTable, Field, Loading, Notice, PageHeader, ReasonDialog, StatusBadge, Tabs, useLoad } from '../_components/ui';
 
 interface FlagDetail { unitName: string; priceMinor: number; minMinor: number; maxMinor: number; direction: 'below' | 'above' }
 interface Row { id: string; status: string; priceFlag: boolean; flagDetails: FlagDetail[]; cropName: string; storeId: string; storeName: string; createdAt: string; expiresAt: string }
@@ -16,8 +17,8 @@ const WORDS: Record<Act, { title: string; confirm: string; intro: string; danger
   'clear-price-flag': { title: 'Approve price exception', confirm: 'Approve price', intro: 'This price is outside the configured range, but you approve this listing to be visible to buyers.' },
 };
 
-export function ListingsPanel() {
-  const [filter, setFilter] = useState<Filter>('flagged');
+export function ListingsPanel({ initialFilter = 'flagged' }: { initialFilter?: Filter } = {}) {
+  const [filter, setFilter] = useState<Filter>(initialFilter);
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
   const qs = new URLSearchParams({ filter, limit: '50', ...(applied ? { search: applied } : {}) });
@@ -86,6 +87,13 @@ export function ListingsPanel() {
   );
 }
 
+function ListingsRoute() {
+  const params = useSearchParams();
+  const requested = params.get('filter');
+  const filter: Filter = requested === 'all' || requested === 'hidden' ? requested : 'flagged';
+  return <ListingsPanel key={filter} initialFilter={filter} />;
+}
+
 export default function ListingsPage() {
-  return <><PageHeader title="Listings" subtitle="Review produce, price flags and listing visibility." /><ListingsPanel /></>;
+  return <><PageHeader title="Listings" subtitle="Review produce, price flags and listing visibility." /><Suspense fallback={<Loading />}><ListingsRoute /></Suspense></>;
 }

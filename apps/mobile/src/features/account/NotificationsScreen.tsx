@@ -31,7 +31,7 @@ function target(n: NotificationRow, role: string | undefined): string | null {
   return null;
 }
 
-export default function NotificationsScreen() {
+export default function NotificationsScreen({ title = t.account.notifications }: { title?: string } = {}) {
   const { user } = useSession();
   const { data, error, loading, reload } = useApi<{ items: NotificationRow[]; unread: number }>("/notifications");
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
@@ -45,7 +45,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen onRefresh={reload}>
-      <Header title={t.account.notifications} />
+      <Header title={title} />
       {loading ? <SkeletonList count={3} /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : !data || data.items.length === 0 ? (
         <EmptyState icon="bell" title={t.account.notificationsNone} text={t.account.notificationsNoneText} />
       ) : (

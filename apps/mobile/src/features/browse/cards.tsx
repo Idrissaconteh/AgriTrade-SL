@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
   topLeft: { position: "absolute", top: space.sm, left: space.sm },
   bottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingHorizontal: space.xs, paddingBottom: space.xs },
   price: { fontFamily: family.extrabold, fontSize: 16, lineHeight: 22, color: colors.primary },
-  plus: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  plus: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
 });

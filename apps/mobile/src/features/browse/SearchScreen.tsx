@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { activeFilterCount, emptyFilters, feedQueryString, getFeed, withoutFilter, type FeedFilters } from "@/api/browse";
 import { Field } from "@/components/Field";
-import { Button } from "@/components/Button";
+import { Button, IconButton } from "@/components/Button";
 import { Text } from "@/components/Text";
 import { t } from "@/lib/strings";
 import { colors, space } from "@/theme/tokens";
@@ -21,7 +22,7 @@ export function SearchScreen() {
   const submit = () => setFilters((f) => ({ ...f, q: text.trim() || undefined }));
   const header = (
     <View style={{ gap: space.md }}>
-      <Text variant="h1">{t.feed.searchTitle}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}><Text variant="h1" style={{ flex: 1 }}>{t.feed.searchTitle}</Text><IconButton icon="cart" label="Shopping cart" onPress={() => router.navigate('/(buyer)/cart' as never)} /></View>
       <View style={{ flexDirection: "row", gap: space.md, alignItems: "flex-end" }}>
         <View style={{ flex: 1 }}>
           <Field icon="search" label={t.feed.searchPlaceholder} value={text} onChangeText={setText} returnKeyType="search" onSubmitEditing={submit} autoCapitalize="none" placeholder="Tomato, cassava, a store name…" />

@@ -19,10 +19,10 @@ const date = (value: string) => new Date(value).toUTCString();
 const validId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
 export default function MessagesScreen() {
-  const { user, isGuest } = useSession();
+  const { user, phase } = useSession();
   const params = useLocalSearchParams<{ threadId?: string }>();
   // Keying by account unmounts private history and late responses after sign-out or account changes.
-  if (isGuest || user?.activeRole !== 'vendor') return <Screen><Header title="Messages & Notices" /><Banner text="Sign in as a vendor to view your private messages and notices." /></Screen>;
+  if (phase !== 'signedIn' || user?.activeRole !== 'vendor') return <Screen><Header title="Messages & Notices" /><Banner text="Sign in as a vendor to view your private messages and notices." /></Screen>;
   const initialId = validId(params.threadId) ? params.threadId : null;
   return <Inbox key={`${user.id}:${initialId ?? 'inbox'}`} initialId={initialId} />;
 }
@@ -94,6 +94,8 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   async function send(kind: 'message' | 'appeal') {
+    if (!detail || detail.thread.kind === 'announcement' || !body.trim() || body.trim().length > 4000) return;
+    if (kind === 'appeal' && (detail.thread.kind !== 'warning' || detail.thread.appealStatus === 'pending')) return;
     await run(async () => {
       await replyCommunication(id, body.trim(), kind);
       if (!mounted.current) return;
@@ -116,7 +118,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       {thread.correctiveActions ? <Card><Text variant="bodyStrong">Required corrective actions</Text><Text>{thread.correctiveActions}</Text></Card> : null}
       {thread.deadline ? <Banner tone="warning" text={`Action deadline: ${date(thread.deadline)}`} /> : null}
       {thread.policyText ? <Card><Text variant="bodyStrong">Approved policy excerpt</Text><Text>{thread.policyText}</Text></Card> : null}
-      {thread.appealStatus !== 'none' ? <Banner text={`Appeal status: ${thread.appealStatus}. ${thread.appealStatus === 'pending' ? 'An administrator will review your explanation. You can still send a message.' : 'Read the administrator’s decision in the history below.'}`} /> : null}
+      {thread.kind === 'warning' ? <Banner text={thread.appealStatus === 'none' ? 'No appeal submitted. If you disagree with this warning, explain why below and choose Submit appeal.' : `Appeal status: ${thread.appealStatus}. ${thread.appealStatus === 'pending' ? 'An administrator will review your explanation. You can still send a message.' : 'Read the administrator’s decision in the history below.'}`} /> : null}
       <Text variant="bodyStrong">Conversation history</Text>
       {detail.messages.map((message) => <Card key={message.id}>
         <Text variant="bodyStrong">{message.authorRole === 'admin' ? 'AgriTrade administrator' : 'You'}{message.kind === 'appeal' ? ' · Appeal' : message.kind === 'appeal_review' ? ' · Appeal decision' : ''}</Text>
@@ -135,7 +137,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         <Text variant="muted">Advice only. The assistant cannot decide appeals, issue warnings, change deadlines or restrict accounts. {thread.kind === 'announcement' ? 'Open the existing assistant and ask for administrator support if you need human help.' : 'Reply above to request a human administrator.'}</Text>
         <Button title="Help me understand this notice" variant="soft" disabled={busy} onPress={() => { void assist('explain'); }} />
         <Button title="Help with a technical problem" variant="secondary" disabled={busy} onPress={() => { void assist('troubleshoot'); }} />
-        {advice ? <Text>{advice}</Text> : null}
+        {advice ? <><Text variant="bodyStrong">Assistant advice — not an official decision</Text><Text>{advice}</Text></> : null}
         <Button title="Open existing assistant" variant="link" onPress={() => router.push('/assistant' as never)} />
       </Card>
     </> : null}
@@ -147,12 +149,24 @@ function EvidenceImage({ threadId, evidenceId, index }: { threadId: string; evid
   const [show, setShow] = useState(false);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const token = currentAccessToken();
   const base = getApiUrl();
   return <View style={{ gap: space.sm }}>
     {!show ? <Button title={`View evidence ${index}`} variant="secondary" onPress={() => setShow(true)} /> : token && base ? <>
       <Image key={version} source={{ uri: `${base}/communication/${threadId}/evidence/${evidenceId}`, headers: { Authorization: `Bearer ${token}` } }} cachePolicy="none" contentFit="contain" style={{ width: '100%', height: 280 }} accessibilityLabel={`Private supporting evidence ${index}`} onError={() => setFailed(true)} />
-      {failed ? <Banner tone="error" text="Evidence could not be loaded." actionLabel="Retry" onAction={() => { void getCommunication(threadId).then(() => { setFailed(false); setVersion((v) => v + 1); }).catch(() => setFailed(true)); }} /> : null}
+      {failed ? <Banner tone="error" text="Evidence could not be loaded." /> : null}
+      {failed ? <Button title="Retry evidence" variant="secondary" loading={retrying} onPress={() => {
+        if (retrying) return;
+        setRetrying(true);
+        // Refresh an expired bearer token through the normal authenticated client first.
+        void getCommunication(threadId).then(() => {
+          if (mounted.current) { setFailed(false); setVersion((v) => v + 1); }
+        }).catch(() => { if (mounted.current) setFailed(true); })
+          .finally(() => { if (mounted.current) setRetrying(false); });
+      }} /> : null}
       <Button title="Hide evidence" variant="link" onPress={() => { setShow(false); setFailed(false); }} />
     </> : <Banner text="Refresh this conversation to view evidence." />}
   </View>;

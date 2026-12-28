@@ -7,11 +7,13 @@ export interface CommunicationThread {
 }
 export interface CommunicationDetail {
   thread: CommunicationThread;
-  messages: { id: string; authorRole: 'admin' | 'vendor'; kind: 'message' | 'appeal' | 'appeal_review'; body: string; createdAt: string }[];
-  evidence: { id: string; createdAt: string }[];
+  messages: CommunicationMessage[];
+  evidence: CommunicationEvidence[];
 }
+export interface CommunicationMessage { id: string; authorRole: 'admin' | 'vendor'; kind: 'message' | 'appeal' | 'appeal_review'; body: string; createdAt: string }
+export interface CommunicationEvidence { id: string; createdAt: string }
 export interface CommunicationList { items: CommunicationThread[]; nextCursor: string | null }
 export const getCommunications = (before?: string) => api<CommunicationList>(`/communication${before ? `?before=${encodeURIComponent(before)}` : ''}`);
 export const getCommunication = (id: string) => api<CommunicationDetail>(`/communication/${encodeURIComponent(id)}`);
-export const replyCommunication = (id: string, body: string, kind: 'message' | 'appeal') => api(`/communication/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { body, kind } });
+export const replyCommunication = (id: string, body: string, kind: 'message' | 'appeal') => api<{ ok: true }>(`/communication/${encodeURIComponent(id)}/messages`, { method: 'POST', body: { body, kind } });
 export const askCommunicationAssistant = (id: string, task: 'explain' | 'troubleshoot') => api<{ reply: string }>(`/communication/${encodeURIComponent(id)}/assist`, { method: 'POST', body: { task } });

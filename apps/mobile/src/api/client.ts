@@ -82,6 +82,8 @@ export async function loadStoredRefreshToken(): Promise<string | null> {
 }
 export const hasRefreshToken = () => !!refreshToken;
 export const currentRefreshToken = () => refreshToken;
+/** For authenticated, uncached evidence images only. Never put this token into a URL or persistent storage. */
+export const currentAccessToken = () => accessToken;
 
 /** A new random key for a write that may be retried (checkout, withdrawal), so a retry never does the thing twice. */
 export const newKey = () => `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;

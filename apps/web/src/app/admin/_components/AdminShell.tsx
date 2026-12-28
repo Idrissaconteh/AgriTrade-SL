@@ -40,6 +40,9 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     { href: '/admin/prices', icon: BarChart3, text: 'Market prices', permission: 'prices.manage', count: 'stalePrices' },
     { href: '/admin/orders/queue', icon: ClipboardList, text: 'Resolution queue', permission: 'orders.manage', count: 'openDisputes' },
   ] },
+  { group: 'Communication & compliance', items: [
+    { href: '/admin/communication', icon: MessageCircle, text: 'Vendor communication', permission: 'vendors.review' },
+  ] },
   { group: 'Finance', items: [
     { href: '/admin/payments', icon: CreditCard, text: 'Payments', permission: 'orders.manage', count: 'paymentsNeedingReview' },
     { href: '/admin/platform', icon: Banknote, text: 'Withdrawals', permission: 'platform.withdraw' },

@@ -19,6 +19,7 @@ import { colors, radius, space } from "@/theme/tokens";
 /** Where tapping a notice goes, if anywhere. */
 function target(n: NotificationRow, role: string | undefined): string | null {
   const p = n.payload as Record<string, string | undefined>;
+  if (n.type.startsWith('communication_') && p.threadId && role === 'vendor') return `/vendor/messages?threadId=${encodeURIComponent(p.threadId)}`;
   if (p.orderId) return role === "vendor" ? `/vendor/order/${p.orderId}` : `/order/${p.orderId}`;
   if (n.type === "price_alert") return "/prices";
   if (p.listingId && role === "vendor") return `/vendor/listing/${p.listingId}`;

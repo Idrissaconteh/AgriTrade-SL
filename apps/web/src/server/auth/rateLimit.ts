@@ -6,7 +6,7 @@ import { loginAttempts } from '@/server/db/schema';
 import { TooMany } from '@/server/lib/errors';
 import { addMinutes, now } from '@/server/lib/time';
 
-export type AttemptKind = 'login' | 'admin_login' | 'signup' | 'forgot' | 'verify' | 'refresh' | 'discount' | 'rating' | 'report' | 'guest_cart' | 'google';
+export type AttemptKind = 'login' | 'admin_login' | 'signup' | 'forgot' | 'verify' | 'refresh' | 'discount' | 'rating' | 'report' | 'guest_cart' | 'google' | 'communication_write' | 'communication_assist';
 
 export async function recordAttempt(
   kind: AttemptKind, opts: { ip?: string; identifier?: string; success?: boolean }, conn: DbOrTx = db,

@@ -45,6 +45,9 @@ export function pushText(type: string): { title: string; body: string } {
     platform_fee_changed: 'The AgriTrade fee for new orders has changed. Open your notifications for the new rate.',
     stock_confirm_prompt: 'Is your produce still available?',
     price_alert: 'A market price you follow has changed.',
+    communication_message: 'You have a new private AgriTrade message. Open the app to read it.',
+    communication_warning: 'You have an official AgriTrade notice. Open the app to read it.',
+    communication_announcement: 'AgriTrade has a new marketplace announcement.',
   };
   return { title: 'AgriTrade', body: t[type] ?? 'You have a new notice.' };
 }

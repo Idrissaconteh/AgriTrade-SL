@@ -85,3 +85,11 @@ All four authorized KPI cards are keyboard-accessible management links: Vendors 
 The dashboard response has no buyer aggregate. The existing authorized buyer-filtered users endpoint now supplies the exact displayed count only when its first 100-account page is complete (`next: null`). This showed **7 buyers** in the local application. A paginated response is never mistaken for a total: if more pages exist, the metric remains unavailable and still links to buyer management. A scalable server-side aggregate is a backend follow-up, not a fabricated frontend total. Refresh retries the buyer request, and unauthorized admins do not request buyer records.
 
 Follow-up verification: 49 admin UI tests passed, covering the four links, buyer completeness safeguard, permission boundaries and initial buyer/product filters. Production build and lint passed. The earlier full backend regression failures remain unresolved; that unchanged suite was not rerun for this UI follow-up.
+
+## Follow-up: photos for every crop category
+
+The mobile homepage now uses local produce photos for every category, including Legume, Spice and pepper, Tree crop and Other. Existing leafy-vegetable photography remains in place. Long category names can wrap to two lines; ordering, API categories, IDs, selected indicators and filtering behavior are unchanged. Unknown/new category keys use the Other photo rather than an abstract icon.
+
+Added optimized WebP thumbnails under `apps/mobile/assets/images/marketplace/`: `legumes.webp` and `spices.webp` are generated decorative category illustrations; `tree-crops.webp` and `other-crops.webp` use the owner's supplied guava and pumpkin photographs. They are never used as vendor product photos or as evidence of inventory. Originals are preserved. No backend, database, API or admin-dashboard changes are part of this category-photo follow-up.
+
+Category-photo verification: mobile typecheck, lint and Android export passed; the export includes all four new photos (about 55 KB combined). Browser review confirmed all nine live categories render photos. Selecting Other keeps its green selected border and applies the existing category filter. Native-device visual review remains [PC-ONLY].

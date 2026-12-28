@@ -11,7 +11,7 @@ import { emptyFilters, feedQueryString, getFeed, promoClick, withoutFilter, acti
 import { BrandMark } from "@/components/BrandMark";
 import { IconButton } from "@/components/Button";
 import { Badge } from "@/components/Chip";
-import { categoryIcon, Icon } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import { useApi } from "@/hooks/useApi";
@@ -59,6 +59,19 @@ function Promotions() {
   );
 }
 
+/** Decorative category thumbnails, never substitutes for a vendor's product photo. */
+function categoryPhoto(key: string) {
+  if (/leaf/i.test(key)) return require("../../../assets/images/marketplace/vegetables.webp");
+  if (/veg/i.test(key)) return require("../../../assets/images/marketplace/vegetables.webp");
+  if (/fruit/i.test(key)) return require("../../../assets/images/marketplace/fruits.webp");
+  if (/grain|cereal|rice/i.test(key)) return require("../../../assets/images/marketplace/grains.webp");
+  if (/root|tuber/i.test(key)) return require("../../../assets/images/marketplace/tubers.webp");
+  if (/legume|bean|pulse|groundnut/i.test(key)) return require("../../../assets/images/marketplace/legumes.webp");
+  if (/spice|pepper|herb/i.test(key)) return require("../../../assets/images/marketplace/spices.webp");
+  if (/tree|cash|cocoa|coffee/i.test(key)) return require("../../../assets/images/marketplace/tree-crops.webp");
+  return require("../../../assets/images/marketplace/other-crops.webp");
+}
+
 /** Live categories with local produce photography; all additional categories stay accessible. */
 function Categories({ filters, onPick }: { filters: FeedFilters; onPick: (id: string | null) => void }) {
   const { data } = useApi<{ items: Category[] }>("/catalog/categories");
@@ -71,12 +84,13 @@ function Categories({ filters, onPick }: { filters: FeedFilters; onPick: (id: st
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingVertical: space.xs }}>
       {all.map((c) => {
         const on = (c.id ?? null) === active;
+        const photo = categoryPhoto(c.key);
         return (
           <Pressable key={c.key} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label(c)} onPress={() => onPick(c.id)} style={{ alignItems: "center", gap: 6, width: 72 }}>
             <View style={[styles.cat, on && { borderColor: colors.primary, borderWidth: 2 }]}>
-              {/veg|fruit|grain|cereal|root|tuber/i.test(c.key) ? <Image source={/veg/i.test(c.key) ? require("../../../assets/images/marketplace/vegetables.webp") : /fruit/i.test(c.key) ? require("../../../assets/images/marketplace/fruits.webp") : /root|tuber/i.test(c.key) ? require("../../../assets/images/marketplace/tubers.webp") : require("../../../assets/images/marketplace/grains.webp")} contentFit="cover" style={{ width: "100%", height: "100%" }} accessible={false} /> : <Icon name={categoryIcon(c.key)} size="lg" color={colors.primary} strong={on} />}
+              <Image source={photo} contentFit="cover" style={{ width: "100%", height: "100%" }} accessible={false} />
             </View>
-            <Text variant="caption" numberOfLines={1} style={{ color: on ? colors.primaryDark : colors.text, fontFamily: on ? family.bold : family.medium }}>{label(c)}</Text>
+            <Text variant="caption" numberOfLines={2} style={{ textAlign: "center", color: on ? colors.primaryDark : colors.text, fontFamily: on ? family.bold : family.medium }}>{label(c)}</Text>
           </Pressable>
         );
       })}

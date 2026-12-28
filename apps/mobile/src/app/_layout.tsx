@@ -87,6 +87,7 @@ function Root() {
         <Stack.Screen name="vendor/earnings" />
         <Stack.Screen name="vendor/request-crop" />
         <Stack.Screen name="vendor/edit-store" />
+        <Stack.Screen name="vendor/messages" />
       </Stack.Protected>
     </Stack>
   );

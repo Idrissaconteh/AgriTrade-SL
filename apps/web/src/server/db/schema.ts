@@ -743,6 +743,51 @@ export const supportCases = pgTable('support_cases', {
   updatedAt: ts('updated_at').notNull().defaultNow(),
 }, (t) => [index('support_cases_status_idx').on(t.status, t.createdAt), index('support_cases_user_idx').on(t.userId, t.createdAt)]);
 
+/* ---------- vendor communication (additive; no enforcement changes) ---------- */
+export const communicationThreads = pgTable('communication_threads', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  vendorUserId: uuid('vendor_user_id').references(() => users.id),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  kind: text('kind').notNull(),
+  subject: text('subject').notNull(),
+  reason: text('reason'),
+  correctiveActions: text('corrective_actions'),
+  policyText: text('policy_text'),
+  deadline: ts('deadline'),
+  appealStatus: text('appeal_status').notNull().default('none'),
+  createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}, (t) => [
+  index('communication_threads_vendor_idx').on(t.vendorUserId, t.createdAt, t.id),
+  index('communication_threads_created_idx').on(t.createdAt, t.id),
+  check('communication_kind_ok', sql`${t.kind} IN ('message', 'warning', 'announcement')`),
+  check('communication_recipient_ok', sql`(${t.kind} = 'announcement') = (${t.vendorUserId} IS NULL)`),
+  check('communication_warning_ok', sql`${t.kind} <> 'warning' OR (length(trim(${t.reason})) > 0 AND length(trim(${t.correctiveActions})) > 0 AND length(trim(${t.policyText})) > 0 AND ${t.reason} IS NOT NULL AND ${t.correctiveActions} IS NOT NULL AND ${t.policyText} IS NOT NULL AND ${t.deadline} IS NOT NULL)`),
+  check('communication_appeal_ok', sql`${t.appealStatus} IN ('none', 'pending', 'accepted', 'rejected') AND (${t.kind} = 'warning' OR ${t.appealStatus} = 'none')`),
+]);
+
+export const communicationMessages = pgTable('communication_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  threadId: uuid('thread_id').notNull().references(() => communicationThreads.id),
+  authorUserId: uuid('author_user_id').notNull().references(() => users.id),
+  authorRole: text('author_role').notNull(),
+  kind: text('kind').notNull().default('message'),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}, (t) => [
+  index('communication_messages_thread_idx').on(t.threadId, t.createdAt, t.id),
+  check('communication_message_role_ok', sql`${t.authorRole} IN ('admin', 'vendor')`),
+  check('communication_message_kind_ok', sql`${t.kind} IN ('message', 'appeal', 'appeal_review')`),
+  check('communication_message_body_ok', sql`length(trim(${t.body})) BETWEEN 1 AND 4000`),
+]);
+
+export const communicationEvidence = pgTable('communication_evidence', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  threadId: uuid('thread_id').notNull().references(() => communicationThreads.id),
+  storageKey: text('storage_key').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}, (t) => [index('communication_evidence_thread_idx').on(t.threadId)]);
+
 /* ---------- payments, ledger, withdrawals, refunds (B9) ---------- */
 // Design: agritrade-context/context/content/commerce/internal-ledger.md
 // Double entry: every journal sums to 0 (database trigger), rows are never changed or deleted (database trigger).

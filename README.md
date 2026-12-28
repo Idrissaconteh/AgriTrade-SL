@@ -29,6 +29,8 @@ There is **no root package.json**. You run `npm` inside `apps/web` and inside `a
 
 **What to read next:** `docs/CHANGES-2026-12.md` (what changed in December 2026 and how to check it) and `AGENTS.md` (working rules).
 
+**Vendor Communication & Compliance:** administrators can privately message vendors, issue warnings and review appeals; vendors use **Profile > Messages & Notices**. See [feature workflow, migration 0016 and validation](docs/VENDOR-COMMUNICATION.md). Existing account controls and the AgriTrade Assistant are reused.
+
 ### Already have the project? Update it after pulling
 
 Run these in PowerShell from the project folder every time you pull new code. The new code adds database columns and tables, so the **database update (step 3) is required**, otherwise pages and the API will fail with "column does not exist".

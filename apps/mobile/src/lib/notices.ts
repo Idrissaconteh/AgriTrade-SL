@@ -7,6 +7,9 @@ export function describe(n: NotificationRow): { icon: IconName; text: string } {
   const p = n.payload as Record<string, string | number | undefined>;
   const amount = typeof p.amountMinor === "number" ? money(p.amountMinor) : "";
   switch (n.type) {
+    case "communication_message": return { icon: "bell", text: "You have a private message from AgriTrade. Open Messages & Notices to read it." };
+    case "communication_warning": return { icon: "warning", text: "You have an official AgriTrade notice. Review the required actions and deadline in Messages & Notices." };
+    case "communication_announcement": return { icon: "info", text: "AgriTrade has a new marketplace announcement." };
     case "platform_fee_changed":
       return {
         icon: "wallet",

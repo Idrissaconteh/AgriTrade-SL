@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
 
-const { useAdmin, useLoad } = vi.hoisted(() => ({ useAdmin: vi.fn(), useLoad: vi.fn() }));
+const { useAdmin, useLoad, useSearchParams } = vi.hoisted(() => ({ useAdmin: vi.fn(), useLoad: vi.fn(), useSearchParams: vi.fn() }));
 vi.mock('@/app/admin/_components/AdminShell', () => ({ useAdmin }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useParams: () => ({ id: 'sample-record-id' }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useParams: () => ({ id: 'sample-record-id' }), useSearchParams }));
 vi.mock('next/link', () => ({ default: ({ children, ...props }: { children: ReactNode }) => <a {...props}>{children}</a> }));
 vi.mock('@/app/admin/_components/ui', async (original) => ({ ...await original<typeof import('@/app/admin/_components/ui')>(), useLoad }));
 import Dashboard from '@/app/admin/page';
@@ -52,11 +52,39 @@ describe('every admin route renders without accessing a database', () => {
   });
 });
 beforeEach(() => {
+  useSearchParams.mockReturnValue(new URLSearchParams());
   useAdmin.mockReturnValue(context());
   useLoad.mockReturnValue({ data: { items: [] }, error: undefined, reload: vi.fn() });
 });
 
 describe('admin dashboard presentation', () => {
+  it('uses complete buyer results and links all four cards to their management screens', () => {
+    useAdmin.mockReturnValue(context({ can: () => true }));
+    useLoad.mockImplementation((path) => ({ data: path?.includes('/users?') ? { items: [{ id: 'buyer-1' }, { id: 'buyer-2' }], next: null } : { items: [] }, reload: vi.fn() }));
+    const html = renderToStaticMarkup(<Dashboard />);
+    expect(html).toContain('Total Buyers: 2. Open management');
+    expect(html.match(/<a[^>]+class="metric"/g)).toHaveLength(4);
+    for (const href of ['/admin/stores', '/admin/users?role=buyer', '/admin/listings?filter=all', '/admin/orders']) expect(html).toContain(`href="${href}" class="metric"`);
+  });
+  it('never presents a partial buyer page as the total or links restricted cards', () => {
+    useAdmin.mockReturnValue(context({ can: () => true }));
+    useLoad.mockImplementation((path) => ({ data: path?.includes('/users?') ? { items: [{ id: 'buyer-1' }], next: 'more-buyers' } : { items: [] }, reload: vi.fn() }));
+    expect(renderToStaticMarkup(<Dashboard />)).toContain('Total Buyers: Unavailable. Open management');
+    useAdmin.mockReturnValue(context());
+    expect(renderToStaticMarkup(<Dashboard />).match(/<a[^>]+class="metric"/g)).toHaveLength(1);
+  });
+  it('opens buyer management with its buyer filter already applied', async () => {
+    useSearchParams.mockReturnValue(new URLSearchParams('role=buyer'));
+    const Page = (await import('@/app/admin/users/page')).default;
+    renderToStaticMarkup(<Page />);
+    expect(useLoad).toHaveBeenCalledWith('/api/admin/users?limit=30&role=buyer');
+  });
+  it('opens product management on all listings instead of the default flagged-only queue', async () => {
+    useSearchParams.mockReturnValue(new URLSearchParams('filter=all'));
+    const Page = (await import('@/app/admin/listings/page')).default;
+    renderToStaticMarkup(<Page />);
+    expect(useLoad).toHaveBeenCalledWith('/api/admin/listings?filter=all&limit=50');
+  });
   it('shows four relevant metrics and an honest empty marketplace', () => {
     const html = renderToStaticMarkup(<Dashboard />);
     expect(html.match(/class="metric(?: featured)?"/g)).toHaveLength(4);

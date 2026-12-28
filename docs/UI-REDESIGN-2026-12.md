@@ -70,10 +70,18 @@ Screenshots were captured locally outside Git because the admin image includes l
 ## Remaining differences and release checks
 
 - **Not a pixel-identical or fully accepted redesign.** The supplied standalone photograph differs from the farmer embedded in the dashboard showcase. Mobile layout follows the written specification; the supplied showcase depicts responsive admin screens, not a separate buyer mockup.
-- Buyer-only totals, historical sales/revenue series, KPI percentage changes/sparklines and vendor performance rankings are not supplied by the existing dashboard contract. They remain unavailable rather than being inferred from limited lists. The status ring shows only completed versus other orders, not invented per-status percentages. Marketplace payment volume remains explicitly separate from ledger platform revenue.
+- Historical sales/revenue series, KPI percentage changes/sparklines and vendor performance rankings are not supplied by the existing dashboard contract. They remain unavailable rather than being inferred from limited lists. The status ring shows only completed versus other orders, not invented per-status percentages. Marketplace payment volume remains explicitly separate from ledger platform revenue.
 - Product creation is vendor-only in the existing application, so the admin tile is **Manage Products**, not a nonfunctional Add Product control. Announcements and policies remain within their existing communication/settings workflows; no fake routes were added.
 - A vendor cannot access buyer tabs under the existing root guard. Vendors keep their management destination and use the existing profile role-switch workflow to buy. Replacing that role navigation was intentionally avoided.
 - Supporting screens inherit the shared styles, but individual buyer/vendor/auth/checkout/payment flows have not all been visually reviewed or exercised.
 - [PC-ONLY] Review Android/iOS at small phone widths, large text, keyboard open and device safe areas; verify cart, checkout, payments, order tracking, AI assistance and external integrations without making real financial transactions.
 - [PC-ONLY] Review admin drawers, keyboard focus/account dropdown, tables and complete role-specific workflows at narrow/wide desktop sizes. Browser viewport controls were limited in this session.
 - Resolve the full regression-suite failures through the backend owner's workflow before treating this draft as release-ready. No backend handoff file was written to the unavailable private context repository.
+
+## Follow-up: clickable dashboard totals
+
+All four authorized KPI cards are keyboard-accessible management links: Vendors opens approved store management, Buyers opens Users with the buyer role filter applied, Active Products opens Listings with its All filter applied (not the flagged-only queue), and Orders opens order management. Link and product-navigation visibility match existing server permissions, including `listings.moderate`; no server authorization was changed.
+
+The dashboard response has no buyer aggregate. The existing authorized buyer-filtered users endpoint now supplies the exact displayed count only when its first 100-account page is complete (`next: null`). This showed **7 buyers** in the local application. A paginated response is never mistaken for a total: if more pages exist, the metric remains unavailable and still links to buyer management. A scalable server-side aggregate is a backend follow-up, not a fabricated frontend total. Refresh retries the buyer request, and unauthorized admins do not request buyer records.
+
+Follow-up verification: 49 admin UI tests passed, covering the four links, buyer completeness safeguard, permission boundaries and initial buyer/product filters. Production build and lint passed. The earlier full backend regression failures remain unresolved; that unchanged suite was not rerun for this UI follow-up.

@@ -35,7 +35,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
   { group: 'Overview', items: [{ href: '/admin', text: 'Dashboard', icon: LayoutDashboard }] },
   { group: 'Marketplace', items: [
     { href: '/admin/orders', icon: Package, text: 'Orders', permission: 'orders.manage' },
-    { href: '/admin/listings', icon: Sprout, text: 'Products', permission: 'prices.manage', count: 'priceFlaggedListings' },
+    { href: '/admin/listings', icon: Sprout, text: 'Products', permission: 'listings.moderate', count: 'priceFlaggedListings' },
     { href: '/admin/stores', icon: MapPinned, text: 'Vendors & stores', permission: 'vendors.review' },
     { href: '/admin/users', icon: Users, text: 'Buyers & users', permission: 'users.manage' },
     { href: '/admin/catalog', icon: Sprout, text: 'Categories & crops', permission: 'catalog.manage', count: 'pendingCropRequests' },

@@ -28,20 +28,24 @@ export default function Dashboard() {
   const recent = useLoad<{ items: OrderRow[] }>(can('orders.manage') ? '/api/admin/orders?limit=5' : null);
   const revenue = useLoad<{ summary: { platformRevenueMinor: number } }>(can('orders.manage') ? '/api/admin/ledger/summary' : null);
   const activity = useLoad<{ items: Array<{ id: string; action: string; targetType: string; createdAt: string }> }>(can('audit.view') ? '/api/admin/audit?limit=5' : null);
+  const buyers = useLoad<{ items: Array<{ id: string }>; next: string | null }>(can('users.manage') ? '/api/admin/users?role=buyer&limit=100' : null);
+  // Only a complete result is a total. Never mistake a capped first page for the buyer population.
+  const buyerTotal = buyers.data?.next === null ? buyers.data.items.length : undefined;
   const tasks = TASKS.filter((t) => typeof counts[t.key] === 'number' && Number(counts[t.key]) > 0);
   const jobs = Array.isArray(counts.jobsNeedingAttention) ? counts.jobsNeedingAttention : undefined;
   const metrics = [
-    { text: 'Total Vendors', n: can('vendors.review') ? overview.approvedVendors ?? 'Unavailable' : 'Restricted', note: 'Approved vendors', href: '/admin/vendors' },
-    { text: 'Total Buyers', n: 'Unavailable', note: 'Buyer total unavailable', href: '/admin/users' },
-    { text: 'Active Products', n: can('vendors.review') ? overview.activeListings ?? 'Unavailable' : 'Restricted', note: 'Active produce listings', href: '/admin/stores' },
+    { text: 'Total Vendors', n: can('vendors.review') ? overview.approvedVendors ?? 'Unavailable' : 'Restricted', note: 'Approved vendors', href: '/admin/stores' },
+    { text: 'Total Buyers', n: !can('users.manage') ? 'Restricted' : buyerTotal ?? (buyers.loading ? 'Loading…' : 'Unavailable'), note: buyers.error ? 'Could not load buyers · Refresh to retry' : buyerTotal === undefined ? 'Open buyer management' : 'Registered buyer accounts', href: '/admin/users?role=buyer' },
+    { text: 'Active Products', n: can('listings.moderate') ? overview.activeListings ?? 'Unavailable' : 'Restricted', note: 'Active produce listings', href: '/admin/listings?filter=all' },
     { text: 'Total orders', n: overview.totalOrders ?? 'Unavailable', note: 'All time', href: '/admin/orders' },
   ].filter((m) => can('orders.manage') && m.n !== undefined);
   if (!can('orders.manage')) {
-    if (overview.approvedVendors !== undefined) metrics.push({ text: 'Approved vendors', n: overview.approvedVendors, note: 'Reviewed and approved', href: '/admin/vendors' });
-    if (overview.activeListings !== undefined) metrics.push({ text: 'Active listings', n: overview.activeListings, note: 'Listings marked active', href: '/admin/stores' });
+    if (overview.approvedVendors !== undefined) metrics.push({ text: 'Approved vendors', n: overview.approvedVendors, note: 'Reviewed and approved', href: '/admin/stores' });
+    if (overview.activeListings !== undefined) metrics.push({ text: 'Active listings', n: overview.activeListings, note: 'Listings marked active', href: '/admin/listings?filter=all' });
     if (overview.totalUsers !== undefined) metrics.push({ text: 'Registered users', n: overview.totalUsers, note: 'All registered accounts', href: '/admin/users' });
     if (typeof counts.pendingCropRequests === 'number') metrics.push({ text: 'Crop requests', n: counts.pendingCropRequests, note: 'Waiting for a decision', href: '/admin/catalog' });
   }
+  const canOpenMetric = (href: string) => can(href.startsWith('/admin/stores') ? 'vendors.review' : href.startsWith('/admin/listings') ? 'listings.moderate' : href.startsWith('/admin/users') ? 'users.manage' : href.startsWith('/admin/catalog') ? 'catalog.manage' : 'orders.manage');
   const daily = (overview.dailyOrders ?? []).slice(-days);
   const periodTotal = daily.reduce((sum, d) => sum + d.count, 0);
   const max = Math.max(1, ...daily.map((d) => d.count));
@@ -52,7 +56,7 @@ export default function Dashboard() {
     { permission: 'prices.manage', href: '/admin/stores', title: 'Market price control', hint: 'Review crop price limits' },
   ].filter((item) => can(item.permission));
   const quickActions = [
-    { title: 'Manage Products', href: '/admin/listings', permission: 'prices.manage', icon: Package },
+    { title: 'Manage Products', href: '/admin/listings', permission: 'listings.moderate', icon: Package },
     { title: 'Verify Vendor', href: '/admin/vendors', permission: 'vendors.review', icon: ShieldCheck },
     { title: 'New Notice', href: '/admin/communication', permission: 'vendors.review', icon: Plus },
     { title: 'Create Discount', href: '/admin/discounts', permission: 'promos.manage', icon: Tag },
@@ -66,7 +70,7 @@ export default function Dashboard() {
           {can('orders.manage') ? <select aria-label="Order activity period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             <option value={7}>Last 7 days</option><option value={3}>Last 3 days</option><option value={1}>Today</option>
           </select> : null}
-          <button className="icon-btn" type="button" aria-label="Refresh dashboard" title={updatedAt ? 'Updated at ' + updatedAt + ' UTC' : 'Refresh'} onClick={() => { reloadCounts(); recent.reload(); revenue.reload(); activity.reload(); }} disabled={countsLoading}><RefreshCw size={15} aria-hidden="true" /></button>
+          <button className="icon-btn" type="button" aria-label="Refresh dashboard" title={updatedAt ? 'Updated at ' + updatedAt + ' UTC' : 'Refresh'} onClick={() => { reloadCounts(); recent.reload(); revenue.reload(); activity.reload(); buyers.reload(); }} disabled={countsLoading}><RefreshCw size={15} aria-hidden="true" /></button>
         </>} />
       {countsError ? <Notice kind="error">Could not refresh the overview. {countsError} <button className="btn link" type="button" onClick={reloadCounts}>Try again</button></Notice> : null}
       <section className="agri-welcome" aria-label="Welcome to AgriTrade SL">
@@ -76,12 +80,13 @@ export default function Dashboard() {
       </section>
       {countsError && !Object.keys(overview).length && !Object.keys(counts).length ? null : countsLoading && !Object.keys(overview).length && !Object.keys(counts).length ? <Card><Loading /></Card> : (
         <>
-          {metrics.length ? <div className="overview-stats">{metrics.map((m) => (
-            <div key={m.text} className="metric">
+          {metrics.length ? <div className="overview-stats">{metrics.map((m) => {
+            const content = <>
               <span className="metric-symbol" aria-hidden="true">{m.text.includes('Vendor') ? <Users /> : m.text.includes('Buyer') ? <Users /> : <Package />}</span>
               <span>{m.text}</span><strong>{typeof m.n === 'number' ? m.n.toLocaleString() : m.n}</strong><small>{m.note}</small>
-            </div>
-          ))}</div> : null}
+            </>;
+            return canOpenMetric(m.href) ? <Link key={m.text} href={m.href} className="metric" aria-label={`${m.text}: ${m.n}. Open management`}>{content}</Link> : <div key={m.text} className="metric">{content}</div>;
+          })}</div> : null}
           <div className="operations-row approved-analytics">
             {can('orders.manage') ? <section className="card activity-panel">
               <h2>Sales &amp; Orders Overview</h2><small className="muted">Order activity · Sales history unavailable</small>

@@ -1,24 +1,24 @@
 // Design tokens. The look: organic green on soft green, large rounded cards, soft shadows, one line-icon family, one font family.
-// Contrast (checked): text on bg 15:1, muted on bg 5.0:1, primary on white 6.4:1, white on primary 6.4:1, danger on white 6.3:1, warning on its tint 5.6:1.
+// Use the darker primary for readable text and white button labels; secondary is the brighter brand accent.
 // The gold accent is only ever a BACKGROUND with the dark "onAccent" colour on top, never text.
 export const colors = {
   // surfaces
-  bg: '#F4F7F3',          // warm cream behind everything
+  bg: '#F5F7F6',          // shared marketplace background
   surface: '#FFFFFF',     // cards
   surfaceAlt: '#EFF4EC',  // sage tint: icon circles, input fills, quiet panels
-  ink: '#10231A',         // the dark green-black used for the big balance card
+  ink: '#052B22',         // forest green for branded surfaces
   // brand
-  primary: '#145A3D',
-  secondary: '#27845B',
-  primaryDark: '#10482F',
-  primarySoft: '#E2EFE6',
+  primary: '#15803D',     // accessible green for white text and labels
+  secondary: '#16A34A',
+  primaryDark: '#052B22',
+  primarySoft: '#DDF3E3',
   onPrimary: '#FFFFFF',
   accent: '#F2B134',
-  accentSoft: '#FCEFD0',
+  accentSoft: '#FFF0D5',
   onAccent: '#3A2A00',
   // text
-  text: '#172B22',
-  muted: '#52665A',
+  text: '#101828',
+  muted: '#667085',
   faint: '#8A9890',       // decoration only (never the only carrier of meaning)
   // lines
   border: '#DCE6DE',

@@ -3,13 +3,13 @@ import type { Tabs } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, family, radius, shadow, space } from "@/theme/tokens";
+import { colors, family, radius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
 /**
- * The bottom bar: a white rounded pill that floats above the cream background. The current tab sits in a soft green pill with a
+ * A white safe-area bottom bar. The current tab sits in a soft green pill with a
  * bolder icon and label, so the place you are in is clear without relying on colour alone. Icon AND label on every tab.
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
@@ -19,6 +19,8 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
       <View style={styles.bar} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
+          // Cart stays routable from the header; Expo's hidden routes redirect instead.
+          if (route.name === 'cart' || options.hidden) return null;
           const focused = state.index === index;
           const label = typeof options.tabBarLabel === "string" ? options.tabBarLabel : options.title ?? route.name;
           const badge = options.tabBarBadge;
@@ -44,8 +46,8 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
 }
 
 const styles = StyleSheet.create({
-  outer: { backgroundColor: colors.bg, paddingHorizontal: space.sm, paddingTop: space.xs },
-  bar: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: radius.xl, paddingVertical: space.xs, paddingHorizontal: space.xs, borderWidth: 1, borderColor: colors.border, ...shadow.md },
+  outer: { backgroundColor: colors.surface, paddingHorizontal: space.sm, paddingTop: space.xs, borderTopWidth: 1, borderColor: colors.border },
+  bar: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: space.xs, paddingHorizontal: space.xs },
   item: { flex: 1, alignItems: "center", gap: 2, minHeight: 56, justifyContent: "center" },
   pill: { minWidth: 48, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   label: { textAlign: "center", fontSize: 12, lineHeight: 16 },

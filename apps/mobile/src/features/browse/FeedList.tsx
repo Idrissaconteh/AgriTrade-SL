@@ -20,11 +20,12 @@ const FILTER_NAMES: Record<string, string> = {
  * The shared list of produce cards (Home, Search, a store's produce). Paged with the server cursor; pull to refresh;
  * all five states: loading skeleton, empty, error with retry, no connection (inside the error), and a quiet end.
  */
-export function FeedList({ load, listKey, header, filtersOn, onClearFilters, onRemoveFilter, emptyIcon }: {
+export function FeedList({ load, listKey, header, footer, filtersOn, onClearFilters, onRemoveFilter, emptyIcon }: {
   load: (cursor: string | null) => Promise<FeedPage>;
   /** changes whenever the filters or search change, so the list starts again */
   listKey: string;
   header?: ReactElement | null;
+  footer?: ReactElement | null;
   filtersOn?: boolean;
   onClearFilters?: () => void;
   onRemoveFilter?: (serverName: string) => void;
@@ -73,13 +74,13 @@ export function FeedList({ load, listKey, header, filtersOn, onClearFilters, onR
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={<View style={{ gap: space.md, marginBottom: space.md }}>{header}{feed.error && feed.items.length > 0 ? <ErrorState error={feed.error} onRetry={feed.reload} /> : null}</View>}
       ListEmptyComponent={body ?? undefined}
-      ListFooterComponent={
+      ListFooterComponent={<View>{footer}{
         feed.items.length ? (
           <View style={{ paddingVertical: space.xl, alignItems: "center", gap: space.sm }}>
             {feed.loadingMore ? <ActivityIndicator color={colors.primary} /> : feed.moreError ? <ErrorState error={feed.moreError} onRetry={feed.loadMore} /> : !feed.hasMore ? <Text variant="muted">{t.feed.endOfList}</Text> : null}
           </View>
         ) : undefined
-      }
+      }</View>}
       onEndReachedThreshold={0.6}
       onEndReached={feed.loadMore}
       refreshControl={<RefreshControl refreshing={feed.refreshing} onRefresh={feed.reload} tintColor={colors.primary} colors={[colors.primary]} />}

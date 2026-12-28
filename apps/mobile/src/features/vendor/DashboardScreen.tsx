@@ -99,6 +99,17 @@ export function DashboardScreen() {
       {thanks ? <Banner tone="success" text="Thanks. Buyers see it is still available." /> : null}
       {onboarding?.store && onboarding.store.status !== "active" ? <Banner tone="warning" text={t.vendor.storeStatus[onboarding.store.status]} /> : null}
 
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+        {[
+          { title: 'My Products', icon: 'sprout' as const, href: '/(vendor)/listings' },
+          { title: 'New Orders', icon: 'orders' as const, href: '/(vendor)/orders' },
+          { title: 'Store Management', icon: 'store' as const, href: '/(vendor)/store' },
+          { title: 'Messages & Notices', icon: 'mail' as const, href: '/vendor/messages' },
+          { title: 'AI Assistance', icon: 'help' as const, href: '/assistant' },
+          { title: 'Switch to Buying', icon: 'cart' as const, href: '/(vendor)/profile' },
+        ].map((action) => <Pressable key={action.href} accessibilityRole="button" accessibilityLabel={action.title} onPress={() => router.push(action.href as never)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minHeight: 96, padding: space.md, borderRadius: radius.lg, backgroundColor: pressed ? colors.primarySoft : colors.surface, borderWidth: 1, borderColor: colors.border, gap: space.sm })}><Icon name={action.icon} color={colors.primary} size="lg" /><Text variant="bodyStrong">{action.title}</Text></Pressable>)}
+      </View>
+
       <LinearGradient colors={[colors.primary, colors.ink]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.balance}>
         <Text variant="small" style={{ color: "#B9D6C4" }}>{t.vendor.available}</Text>
         {money_.loading ? <Skeleton height={40} width={180} /> : !b ? <Text style={{ color: colors.onPrimary }}>Balance unavailable</Text> : (

@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BarChart3, Banknote, Bell, Search, ChevronDown, ChevronRight, ClipboardList, CreditCard, Download, Flag, Gauge, Leaf, LayoutDashboard, LogOut, MapPinned, Menu, Megaphone, MessageCircle, Package, ScrollText, Settings, ShieldCheck, Sprout, Tag, UserCog, Users, Wallet, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Banknote, Bell, Search, ChevronDown, ClipboardList, CreditCard, Download, Flag, Gauge, Leaf, LayoutDashboard, LogOut, MapPinned, Menu, Megaphone, MessageCircle, Package, ScrollText, Settings, ShieldCheck, Sprout, Tag, UserCog, Users, Wallet, X, type LucideIcon } from 'lucide-react';
 import { api, errorText, setCsrf } from '../_lib/api';
 import type { DashboardOverview } from '../_lib/dashboard';
 import { Loading } from './ui';
@@ -34,34 +34,33 @@ interface NavItem { href: string; text: string; icon: LucideIcon; permission?: s
 const NAV: Array<{ group: string; items: NavItem[] }> = [
   { group: 'Overview', items: [{ href: '/admin', text: 'Dashboard', icon: LayoutDashboard }] },
   { group: 'Marketplace', items: [
-    { href: '/admin/vendors', icon: ShieldCheck, text: 'Vendor applications', permission: 'vendors.review', count: 'pendingVendors' },
-    { href: '/admin/stores', icon: MapPinned, text: 'Vendors, stores & controls', permission: 'vendors.review' },
     { href: '/admin/orders', icon: Package, text: 'Orders', permission: 'orders.manage' },
+    { href: '/admin/listings', icon: Sprout, text: 'Products', permission: 'prices.manage', count: 'priceFlaggedListings' },
+    { href: '/admin/stores', icon: MapPinned, text: 'Vendors & stores', permission: 'vendors.review' },
+    { href: '/admin/users', icon: Users, text: 'Buyers & users', permission: 'users.manage' },
+    { href: '/admin/catalog', icon: Sprout, text: 'Categories & crops', permission: 'catalog.manage', count: 'pendingCropRequests' },
+  ] },
+  { group: 'Platform Management', items: [
+    { href: '/admin/communication', icon: MessageCircle, text: 'Messages & Notices', permission: 'vendors.review' },
+    { href: '/admin/promotions', icon: Megaphone, text: 'Promotions', permission: 'promos.manage' },
+    { href: '/admin/discounts', icon: Tag, text: 'Discount Codes', permission: 'promos.manage' },
+    { href: '/admin/export', icon: Download, text: 'Reports & Analytics', permission: 'data.export' },
+  ] },
+  { group: 'More tools', items: [
+    { href: '/admin/vendors', icon: ShieldCheck, text: 'Vendor applications', permission: 'vendors.review', count: 'pendingVendors' },
     { href: '/admin/prices', icon: BarChart3, text: 'Market prices', permission: 'prices.manage', count: 'stalePrices' },
     { href: '/admin/orders/queue', icon: ClipboardList, text: 'Resolution queue', permission: 'orders.manage', count: 'openDisputes' },
-  ] },
-  { group: 'Communication & compliance', items: [
-    { href: '/admin/communication', icon: MessageCircle, text: 'Vendor communication', permission: 'vendors.review' },
-  ] },
-  { group: 'Finance', items: [
     { href: '/admin/payments', icon: CreditCard, text: 'Payments', permission: 'orders.manage', count: 'paymentsNeedingReview' },
     { href: '/admin/platform', icon: Banknote, text: 'Withdrawals', permission: 'platform.withdraw' },
     { href: '/admin/money', icon: Wallet, text: 'Financial ledger', permission: 'orders.manage' },
-    { href: '/admin/promotions', icon: Megaphone, text: 'Promotions', permission: 'promos.manage' },
-  ] },
-  { group: 'More tools', items: [
-    { href: '/admin/catalog', icon: Sprout, text: 'Catalog and crop requests', permission: 'catalog.manage', count: 'pendingCropRequests' },
-    { href: '/admin/discounts', icon: Tag, text: 'Discount codes', permission: 'promos.manage' },
     { href: '/admin/moderation', icon: Flag, text: 'Ratings and reports', permission: 'ratings.moderate', count: 'openReports' },
-    { href: '/admin/users', icon: Users, text: 'Users', permission: 'users.manage' },
-    { href: '/admin/audit', icon: ScrollText, text: 'Audit log', permission: 'audit.view' },
     { href: '/admin/jobs', icon: Gauge, text: 'Background jobs', permission: 'settings.manage' },
-    { href: '/admin/support', icon: MessageCircle, text: 'AgriTrade support', permission: 'orders.manage' },
   ] },
   { group: 'System', items: [
-    { href: '/admin/export', icon: Download, text: 'Reports & research', permission: 'data.export' },
+    { href: '/admin/settings', icon: Settings, text: 'Settings & commissions', permission: 'settings.manage' },
     { href: '/admin/admins', icon: UserCog, text: 'Roles & permissions', permission: 'admins.manage' },
-    { href: '/admin/settings', icon: Settings, text: 'Settings', permission: 'settings.manage' },
+    { href: '/admin/audit', icon: ScrollText, text: 'Audit Logs', permission: 'audit.view' },
+    { href: '/admin/support', icon: MessageCircle, text: 'Help & Support', permission: 'orders.manage' },
   ] },
 ];
 
@@ -193,7 +192,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         {open ? <button type="button" className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)} /> : null}
         <aside ref={sidebar} id="admin-sidebar" className={`admin-side ${open ? 'open' : ''}`} aria-label="Admin menu">
           <button type="button" className="icon-btn sidebar-close" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={18} /></button>
-          <div className="admin-brand"><span className="mark" aria-hidden="true"><Leaf size={20} strokeWidth={2.4} /></span><div>AgriTrade SL<small>Admin workspace</small></div></div>
+          <div className="admin-brand"><span className="mark" aria-hidden="true"><Leaf size={28} strokeWidth={2.4} /></span><div>AgriTrade SL<small>Farmer-to-Buyer Marketplace</small></div></div>
           <nav className="admin-nav">
             {NAV.map((g) => {
               const items = g.items.filter((i) => !i.permission || value.can(i.permission));
@@ -222,7 +221,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           {supportAlert ? <div className="admin-support-toast" role="alert"><MessageCircle size={18} aria-hidden="true" /><span><b>New support request</b><small>A vendor or customer needs admin help.</small></span><Link href="/admin/stores" onClick={() => setSupportAlert(false)}>Review in Stores &amp; map</Link><button type="button" className="icon-btn" aria-label="Dismiss support alert" onClick={() => setSupportAlert(false)}><X size={16} /></button></div> : null}
           <header className="admin-top">
             <button ref={menuButton} type="button" className="icon-btn admin-menu-btn" onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open} aria-controls="admin-sidebar"><Menu size={20} /></button>
-            <div className="top-context"><span>Workspace</span><ChevronRight size={13} aria-hidden="true" /><span>{pathname === '/admin' ? 'Overview' : NAV.flatMap((g) => g.items).filter((i) => i.href === pathname || (i.href !== '/admin' && pathname.startsWith(`${i.href}/`))).sort((a, b) => b.href.length - a.href.length)[0]?.text ?? 'Account'}</span></div>
+            <div className="top-context"><strong>{pathname === '/admin' ? 'Dashboard' : NAV.flatMap((g) => g.items).filter((i) => i.href === pathname || (i.href !== '/admin' && pathname.startsWith(`${i.href}/`))).sort((a, b) => b.href.length - a.href.length)[0]?.text ?? 'Account'}</strong><small>Monitor platform activity and grow AgriTrade SL.</small></div>
             <div className="top-actions">
               <div className="workspace-search" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setQuery(''); }}>
                 <button type="button" className="search-submit" aria-label="Search admin pages" disabled={!query.trim() || !matches.length} onClick={() => { if (matches.length) { router.push(matches[0].href); setQuery(''); } }}><Search size={15} aria-hidden="true" /></button>
@@ -237,8 +236,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 </div> : null}
               </div>
               <Link href="/admin#action-centre" className="queue-link" aria-label="Open action centre"><Bell size={17} aria-hidden="true" /></Link>
-              <span className="who"><span className="avatar" aria-hidden="true">{me.displayName.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span><span>{me.displayName}<small>{me.adminLevel === 'super_admin' ? 'Super admin' : 'Administrator'}</small></span></span>
-            <button type="button" className="icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button></div>
+              {value.can('vendors.review') ? <Link href="/admin/communication" className="queue-link" aria-label="Messages and Notices"><MessageCircle size={17} aria-hidden="true" /></Link> : null}
+              <details className="account-menu"><summary aria-label="Administrator account"><span className="avatar" aria-hidden="true">{me.displayName.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}</span><span className="account-name">{me.displayName}<small>{me.adminLevel === 'super_admin' ? 'Super admin' : 'Administrator'}</small></span><ChevronDown size={14} aria-hidden="true" /></summary><div><Link href="/admin/change-password">Change password</Link><button type="button" onClick={signOut}><LogOut size={15} aria-hidden="true" />Sign out</button></div></details>
+            </div>
           </header>
         <main id="admin-content" className="admin-main" tabIndex={-1}>
           {children}

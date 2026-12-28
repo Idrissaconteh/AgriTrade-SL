@@ -10,7 +10,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
       <Text variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
       {action && onAction ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} onPress={onAction} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} onPress={onAction} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 }}>
           <Text variant="small" style={{ color: colors.primary }}>{action}</Text>
           <Icon name="chevron-right" size="sm" color={colors.primary} strong />
         </Pressable>
